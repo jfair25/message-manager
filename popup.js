@@ -352,17 +352,18 @@ function autoExtractClipboardData() {
     if (/^[\s\-\/]+$/.test(d)) {
       d = '';
     }
-
-    // Map clipboard alert aliases to exact template button labels
+    
+    // Map clipboard alert aliases to exact regular template button labels
     const alertAliases = {
-      'liberty charge too high': 'Charge Too High'
+      'liberty charge too high': 'Charge Too High',
+      'parked in production mission': 'Parked in Production'
     };
 
     if (m && alertAliases[m.toLowerCase()]) {
       m = alertAliases[m.toLowerCase()];
     }
 
-    // If a driver is present, switch these alerts to their Ping templates
+    // If a driver IS present, switch these regular alerts to their Ping templates
     const driverPingMap = {
       'parked in production': 'Parked in Production Ping',
       'very long break': 'Very Long Break Ping',
@@ -372,6 +373,7 @@ function autoExtractClipboardData() {
     if (d !== '' && driverPingMap[m.toLowerCase()]) {
       m = driverPingMap[m.toLowerCase()];
     }
+
 
     const inputsMap = { ldap: d, car: c, charge: p };
     const storageKeys = { ldap: 'globalLdap', car: 'globalCar', charge: 'globalCharge' };
