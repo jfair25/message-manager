@@ -3,18 +3,26 @@
    ========================================================================== */
 
 :root {
-    --bg-main: #14161d;         /* Deeper backdrop baseline for high contrast */
-    --bg-sidebar: #1e222b;      /* Lifted slate panel matching popup styling */
-    --bg-card: #282d3a;         /* Soft graphite input fields */
-    --bg-hover: #33394a;        /* Focused row selection indicator */
-    --text-primary: #f9fafb;    /* Off-white typography */
-    --text-secondary: #9ca3af;  /* Neutral muted gray context labeling */
-    --accent: #4f46e5;          /* Deep indigo */
-    --accent-hover: #4338ca;    
-    --border-color: #2e3545;    /* Subtle separation lines */
-    --danger: #ef4444;          
-    --danger-hover: #dc2626;    
-    --success: #10b981;         
+    --bg-main: #14161d;
+    /* Deeper backdrop baseline for high contrast */
+    --bg-sidebar: #1e222b;
+    /* Lifted slate panel matching popup styling */
+    --bg-card: #282d3a;
+    /* Soft graphite input fields */
+    --bg-hover: #33394a;
+    /* Focused row selection indicator */
+    --text-primary: #f9fafb;
+    /* Off-white typography */
+    --text-secondary: #9ca3af;
+    /* Neutral muted gray context labeling */
+    --accent: #4f46e5;
+    /* Deep indigo */
+    --accent-hover: #4338ca;
+    --border-color: #2e3545;
+    /* Subtle separation lines */
+    --danger: #ef4444;
+    --danger-hover: #dc2626;
+    --success: #10b981;
 }
 
 body {
@@ -106,7 +114,7 @@ body {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 4px;
-    background-color: rgba(0,0,0,0.15);
+    background-color: rgba(0, 0, 0, 0.15);
     padding: 3px;
     border-radius: 8px;
 }
@@ -165,30 +173,142 @@ button {
     transition: all 0.1s ease-in-out;
 }
 
-#modal-save-btn { background-color: var(--accent); color: white; border: none; padding: 0 20px; font-weight: 600;}
-#modal-save-btn:hover { background-color: var(--accent-hover); }
-#modal-cancel-btn { background: transparent; border: 1px solid var(--border-color); color: var(--text-secondary); padding: 0 16px; }
-#modal-cancel-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+#modal-save-btn {
+    background-color: var(--accent);
+    color: white;
+    border: none;
+    padding: 0 20px;
+    font-weight: 600;
+}
 
-#modal-create-btn, #modal-loc-create-btn { height: 24px; padding: 0 8px; font-size: 11px; background: var(--bg-card); border: 1px solid var(--border-color); color: white; }
-#modal-create-btn:hover, #modal-loc-create-btn:hover { background: var(--bg-hover); }
+#modal-save-btn:hover {
+    background-color: var(--accent-hover);
+}
 
-.backup-section { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.backup-section button { background: transparent; border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 11px; }
-.backup-section button:hover { background: var(--bg-hover); color: var(--text-primary); }
+#modal-cancel-btn {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    padding: 0 16px;
+}
+
+#modal-cancel-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+#modal-create-btn,
+#modal-loc-create-btn {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 11px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: white;
+}
+
+#modal-create-btn:hover,
+#modal-loc-create-btn:hover {
+    background: var(--bg-hover);
+}
+
+.backup-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.backup-section button {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.backup-section button:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
 
 /* Custom Switch Components */
-.switch-wrapper { display: flex; align-items: center; justify-content: space-between; background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 10px 14px; border-radius: 6px; width: 100%; box-sizing: border-box; }
-.switch-label-text { font-size: 13px; font-weight: 500; color: var(--text-primary); }
-.toggle-switch-btn { position: relative; width: 44px !important; height: 24px !important; background-color: #4b5563 !important; border-radius: 12px; border: none !important; padding: 0; }
-.toggle-switch-btn::after { content: ''; position: absolute; top: 3px; left: 4px; width: 18px; height: 18px; background-color: #ffffff; border-radius: 50%; transition: transform 0.2s ease; }
-.toggle-switch-btn[data-state="1"] { background-color: var(--success) !important; }
-.toggle-switch-btn[data-state="1"]::after { transform: translateX(18px); }
+.switch-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    padding: 10px 14px;
+    border-radius: 6px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.switch-label-text {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.toggle-switch-btn {
+    position: relative;
+    width: 44px !important;
+    height: 24px !important;
+    background-color: #4b5563 !important;
+    border-radius: 12px;
+    border: none !important;
+    padding: 0;
+}
+
+.toggle-switch-btn::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    width: 18px;
+    height: 18px;
+    background-color: #ffffff;
+    border-radius: 50%;
+    transition: transform 0.2s ease;
+}
+
+.toggle-switch-btn[data-state="1"] {
+    background-color: var(--success) !important;
+}
+
+.toggle-switch-btn[data-state="1"]::after {
+    transform: translateX(18px);
+}
 
 /* Inputs overrides */
-select, input[type="text"], textarea { width: 100%; padding: 10px 12px; font-size: 13px; border: 1px solid var(--border-color); border-radius: 6px; background-color: var(--bg-card); color: #ffffff; outline: none; box-sizing: border-box; }
-select:focus, input[type="text"]:focus, textarea:focus { border-color: var(--accent); }
-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; color: var(--text-secondary); }
+select,
+input[type="text"],
+textarea {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 13px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background-color: var(--bg-card);
+    color: #ffffff;
+    outline: none;
+    box-sizing: border-box;
+}
+
+select:focus,
+input[type="text"]:focus,
+textarea:focus {
+    border-color: var(--accent);
+}
+
+label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+    color: var(--text-secondary);
+}
 
 /* --- Drag and Drop List Styling Blocks --- */
 .custom-drag-list {
@@ -207,7 +327,9 @@ label { display: block; font-size: 11px; font-weight: 700; text-transform: upper
 .drag-item-row {
     display: flex;
     align-items: center;
-    padding: 8px 12px;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 8px 10px;
     background-color: var(--bg-card);
     border: 1px solid transparent;
     border-radius: 4px;
@@ -218,6 +340,43 @@ label { display: block; font-size: 11px; font-weight: 700; text-transform: upper
     transition: background-color 0.1s;
 }
 
+.drag-row-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+}
+
+.drag-row-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.sidebar-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.1);
+    color: var(--text-secondary);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    letter-spacing: 0.02em;
+}
+
+.drag-item-row.selected-active .sidebar-badge {
+    background-color: rgba(0, 0, 0, 0.25);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+.sidebar-star {
+    font-size: 11px;
+    line-height: 1;
+}
+
+
 .drag-item-row:hover {
     background-color: var(--bg-hover);
 }
@@ -225,7 +384,7 @@ label { display: block; font-size: 11px; font-weight: 700; text-transform: upper
 .drag-item-row.selected-active {
     background-color: var(--accent);
     color: #ffffff;
-    border-color: rgba(255,255,255,0.1);
+    border-color: rgba(255, 255, 255, 0.1);
 }
 
 .drag-item-row.dragging-state {

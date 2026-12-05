@@ -33,6 +33,49 @@ function bindDragLifecycleHandlers(element, index, dataArray, storageKey, rebuil
   });
 }
 
+function renderSidebarRowContent(rowElement, item, fallbackIndex) {
+  rowElement.innerHTML = '';
+
+  const labelSpan = document.createElement('span');
+  labelSpan.className = 'drag-row-label';
+  labelSpan.textContent = item.label || `[Blank Entry #${fallbackIndex + 1}]`;
+  rowElement.appendChild(labelSpan);
+
+  const badgesWrap = document.createElement('span');
+  badgesWrap.className = 'drag-row-badges';
+
+  // 1. Pinned Favorite Star
+  if (item.pinned === true || item.pinned === '1') {
+    const star = document.createElement('span');
+    star.className = 'sidebar-star';
+    star.title = 'Pinned Favorite';
+    star.textContent = '⭐';
+    badgesWrap.appendChild(star);
+  }
+
+  // 2. Hidden / Uncategorized Indicator (only for message items)
+  if ('category' in item && (!item.category || item.category === 'none')) {
+    const hiddenBadge = document.createElement('span');
+    hiddenBadge.className = 'sidebar-badge';
+    hiddenBadge.title = 'Hidden from Category Menus';
+    hiddenBadge.textContent = 'Hidden';
+    badgesWrap.appendChild(hiddenBadge);
+  }
+
+  // 3. Assigned Hotkey Badge
+  if (item.hkMod && item.hkMod !== 'none' && item.hkKey) {
+    const hkBadge = document.createElement('span');
+    hkBadge.className = 'sidebar-badge';
+    hkBadge.title = 'Popup Hotkey';
+    hkBadge.textContent = `${item.hkMod.toUpperCase()}+${item.hkKey.toUpperCase()}`;
+    badgesWrap.appendChild(hkBadge);
+  }
+
+  if (badgesWrap.children.length > 0) {
+    rowElement.appendChild(badgesWrap);
+  }
+}
+
 // Helper to minimize DOM paint overheads across all lists templates
 function buildListDOM(containerId, dataArray, activeIndex, storageKey, onRowClick, rebuildCallback) {
   const container = document.getElementById(containerId);
@@ -43,7 +86,7 @@ function buildListDOM(containerId, dataArray, activeIndex, storageKey, onRowClic
   dataArray.forEach((item, idx) => {
     const row = document.createElement('div');
     row.className = `drag-item-row ${idx === activeIndex ? 'selected-active' : ''}`;
-    row.textContent = item.label || `[Blank Entry #${idx + 1}]`;
+    renderSidebarRowContent(row, item, idx);
 
     row.addEventListener('click', () => onRowClick(idx));
     bindDragLifecycleHandlers(row, idx, dataArray, storageKey, rebuildCallback);
@@ -51,6 +94,7 @@ function buildListDOM(containerId, dataArray, activeIndex, storageKey, onRowClic
   });
   container.appendChild(fragment);
 }
+
 
 // Helper to configure visual rich-text boxes (Ctrl+B without raw HTML tags)
 function setupRichEditor(element, onUpdateCallback, singleLine = false) {
@@ -107,25 +151,37 @@ function refreshCatForm() {
   container.innerHTML = `
     <div style="margin-bottom: 12px;">
       <label>Category Label Name</label>
-      <input type="text" id="c-field-lbl" value="${runtimeCategories[activeCatIndex].label || ''}">
+      <input type="text" id="c-field-lbl">
     </div>
     <button type="button" id="modal-cat-delete-btn" style="background-color:#ef4444; color:white; border:none; padding:8px 14px; border-radius:6px; margin-top:12px; cursor:pointer;">🗑️ Delete Category</button>
   `;
 
-  document.getElementById('c-field-lbl').addEventListener('input', (e) => {
+  const catInput = document.getElementById('c-field-lbl');
+  catInput.value = runtimeCategories[activeCatIndex].label || '';
+
+  catInput.addEventListener('input', (e) => {
     const newName = e.target.value.trim();
     runtimeCategories[activeCatIndex].label = newName;
     const activeRow = document.querySelector('#custom-cat-list .selected-active');
-    if (activeRow) activeRow.textContent = newName || `[Blank Entry #${activeCatIndex + 1}]`;
+    if (activeRow) renderSidebarRowContent(activeRow, runtimeCategories[activeCatIndex], activeCatIndex);
   });
 
   document.getElementById('modal-cat-delete-btn').addEventListener('click', () => {
+    const deletedCatId = runtimeCategories[activeCatIndex].id;
     runtimeCategories.splice(activeCatIndex, 1);
+
+    runtimeCollection.forEach(msg => {
+      if (msg.category === deletedCatId) {
+        msg.category = '';
+      }
+    });
+
     activeCatIndex = Math.max(0, activeCatIndex - 1);
     populateCatList();
     refreshCatForm();
   });
 }
+
 
 // --------------------------------------------------------
 // MESSAGES HUB
@@ -141,6 +197,16 @@ function populateMsgList() {
   });
 }
 
+function findDuplicateHotkeyMessage(mod, key, currentIdx) {
+  if (!mod || mod === 'none' || !key) return null;
+  return runtimeCollection.find((m, idx) =>
+    idx !== currentIdx &&
+    m.hkMod === mod &&
+    m.hkKey &&
+    m.hkKey.toLowerCase() === key.toLowerCase()
+  );
+}
+
 function refreshMsgForm() {
   const container = document.getElementById('modal-editor-fields');
   if (!container) return;
@@ -148,6 +214,7 @@ function refreshMsgForm() {
     container.innerHTML = `<div style="font-size:12px; color:#9ca3af; text-align:center; padding:20px;">No messages found.</div>`;
     return;
   }
+
   const item = runtimeCollection[activeMsgIndex];
   const currentMod = item.hkMod || 'none';
   const currentKey = item.hkKey || '';
@@ -155,11 +222,12 @@ function refreshMsgForm() {
   container.innerHTML = `
     <div style="margin-bottom: 12px;">
       <label>Button Name</label>
-      <input type="text" id="m-field-lbl" value="${item.label || ''}">
+      <input type="text" id="m-field-lbl">
     </div>
     <div style="margin-bottom: 14px;">
       <label>Assigned Category Group</label>
       <select id="m-field-category">
+        <option value="" ${!item.category || item.category === 'none' ? 'selected' : ''}>None (Hidden from Popup)</option>
         ${runtimeCategories.map(c => `<option value="${c.id}" ${item.category === c.id ? 'selected' : ''}>${c.label}</option>`).join('')}
       </select>
     </div>
@@ -172,8 +240,16 @@ function refreshMsgForm() {
           <option value="alt" ${currentMod === 'alt' ? 'selected' : ''}>Alt +</option>
           <option value="shift" ${currentMod === 'shift' ? 'selected' : ''}>Shift +</option>
         </select>
-        <input type="text" id="m-field-hkkey" maxlength="1" placeholder="Key (e.g. 2)" value="${currentKey}" ${currentMod === 'none' ? 'disabled' : ''}>
+        <input type="text" id="m-field-hkkey" maxlength="1" placeholder="Key (e.g. 2)" ${currentMod === 'none' ? 'disabled' : ''}>
         <button type="button" id="m-clear-hk-btn" title="Remove Hotkey" style="background-color: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 0 12px; height: 38px;">Clear</button>
+      </div>
+      <div id="hk-conflict-warning" style="display:none; color:#ef4444; font-size:11px; margin-top:6px; font-weight:600;"></div>
+    </div>
+    <div style="margin-bottom: 12px;">
+      <label>Pin to Popup Favorites</label>
+      <div class="switch-wrapper">
+        <span class="switch-label-text" id="pin-status-text">${item.pinned ? 'Pinned' : 'Not Pinned'}</span>
+        <button type="button" class="toggle-switch-btn" id="m-toggle-pin" data-state="${item.pinned ? '1' : '0'}"></button>
       </div>
     </div>
     <div style="margin-bottom: 12px;">
@@ -195,23 +271,66 @@ function refreshMsgForm() {
     </div>
     <div style="margin-bottom: 14px;">
       <label>Template Content Text (Highlight & press Ctrl + B to bold)</label>
-      <div>{geo} for Location, {ldap} for LDAP, {date} for Todays Date</div>
+      <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px;">{geo} for Location, {car} for Car #, {ldap} for LDAP, {charge} for Charge %, {date} for Today's Date, {name} for Your Name</div>
       <div id="m-field-cnt" class="rich-editor rich-editor-area" contenteditable="true" data-placeholder="Enter message template..."></div>
     </div>
-    <button type="button" id="modal-delete-btn" style="background-color:#ef4444; color:white; border:none; padding:8px 14px; border-radius:6px; cursor:pointer;">🗑️ Delete Message</button>
+    <div style="display: flex; gap: 10px; margin-top: 8px;">
+      <button type="button" id="modal-duplicate-btn" style="background-color: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); padding: 8px 14px; border-radius: 6px; cursor: pointer;">📋 Duplicate Message</button>
+      <button type="button" id="modal-delete-btn" style="background-color:#ef4444; color:white; border:none; padding:8px 14px; border-radius:6px; cursor:pointer;">🗑️ Delete Message</button>
+    </div>
   `;
 
-  document.getElementById('m-field-lbl').addEventListener('input', (e) => {
-    const newName = e.target.value.trim();
-    runtimeCollection[activeMsgIndex].label = newName;
+  // Assign text input values safely via DOM properties (prevents double-quote HTML attribute breakage)
+  const labelInput = document.getElementById('m-field-lbl');
+  const hkKeyInput = document.getElementById('m-field-hkkey');
+  labelInput.value = item.label || '';
+  hkKeyInput.value = currentKey;
+
+  // Helper to re-render the active row's title and status badges in the sidebar
+  const syncActiveSidebarRow = () => {
     const activeRow = document.querySelector('#custom-msg-list .selected-active');
-    if (activeRow) activeRow.textContent = newName || `[Blank Entry #${activeMsgIndex + 1}]`;
+    if (activeRow) {
+      renderSidebarRowContent(activeRow, runtimeCollection[activeMsgIndex], activeMsgIndex);
+    }
+  };
+
+  // 1. Button Name listener
+  labelInput.addEventListener('input', (e) => {
+    runtimeCollection[activeMsgIndex].label = e.target.value.trim();
+    syncActiveSidebarRow();
   });
 
-  // Hotkey Listeners
+  // 2. Category & Misc dropdown listeners
+  const liveFields = { category: 'm-field-category', misc: 'm-field-misc' };
+  Object.keys(liveFields).forEach(key => {
+    document.getElementById(liveFields[key]).addEventListener('change', (e) => {
+      runtimeCollection[activeMsgIndex][key] = e.target.value;
+      if (key === 'category') {
+        syncActiveSidebarRow();
+      }
+    });
+  });
+
+  // 3. Hotkey listeners & duplicate hotkey conflict check
   const hkModSelect = document.getElementById('m-field-hkmod');
-  const hkKeyInput = document.getElementById('m-field-hkkey');
   const clearHkBtn = document.getElementById('m-clear-hk-btn');
+  const conflictBanner = document.getElementById('hk-conflict-warning');
+
+  const checkHotkeyConflict = () => {
+    const conflict = findDuplicateHotkeyMessage(
+      runtimeCollection[activeMsgIndex].hkMod,
+      runtimeCollection[activeMsgIndex].hkKey,
+      activeMsgIndex
+    );
+    if (conflict && conflictBanner) {
+      conflictBanner.textContent = `⚠️ Conflict: Already assigned to "${conflict.label}"`;
+      conflictBanner.style.display = 'block';
+    } else if (conflictBanner) {
+      conflictBanner.style.display = 'none';
+    }
+  };
+
+  checkHotkeyConflict();
 
   hkModSelect.addEventListener('change', (e) => {
     const mod = e.target.value;
@@ -224,12 +343,16 @@ function refreshMsgForm() {
       hkKeyInput.disabled = false;
       hkKeyInput.focus();
     }
+    checkHotkeyConflict();
+    syncActiveSidebarRow();
   });
 
   hkKeyInput.addEventListener('input', (e) => {
     const cleanKey = e.target.value.trim().toLowerCase();
     e.target.value = cleanKey;
     runtimeCollection[activeMsgIndex].hkKey = cleanKey;
+    checkHotkeyConflict();
+    syncActiveSidebarRow();
   });
 
   clearHkBtn.addEventListener('click', () => {
@@ -238,22 +361,27 @@ function refreshMsgForm() {
     hkModSelect.value = 'none';
     hkKeyInput.value = '';
     hkKeyInput.disabled = true;
+    checkHotkeyConflict();
+    syncActiveSidebarRow();
   });
 
-  const liveFields = { category: 'm-field-category', misc: 'm-field-misc' };
-  Object.keys(liveFields).forEach(key => {
-    document.getElementById(liveFields[key]).addEventListener('change', (e) => {
-      runtimeCollection[activeMsgIndex][key] = e.target.value;
+  // 4. Pin to Popup Favorites toggle listener
+  const pinToggleBtn = document.getElementById('m-toggle-pin');
+  const pinStatusText = document.getElementById('pin-status-text');
+
+  if (pinToggleBtn) {
+    pinStatusText.style.color = item.pinned ? '#10b981' : '#9ca3af';
+    pinToggleBtn.addEventListener('click', () => {
+      const isNowPinned = pinToggleBtn.dataset.state !== '1';
+      pinToggleBtn.dataset.state = isNowPinned ? '1' : '0';
+      pinStatusText.textContent = isNowPinned ? 'Pinned' : 'Not Pinned';
+      pinStatusText.style.color = isNowPinned ? '#10b981' : '#9ca3af';
+      runtimeCollection[activeMsgIndex].pinned = isNowPinned;
+      syncActiveSidebarRow();
     });
-  });
+  }
 
-  // Initialize visual rich-text editor for Template Content
-  const msgEditor = document.getElementById('m-field-cnt');
-  msgEditor.innerHTML = (item.content || '').replace(/\n/g, '<br>');
-  setupRichEditor(msgEditor, (updatedHtml) => {
-    runtimeCollection[activeMsgIndex].content = updatedHtml;
-  }, false);
-
+  // 5. Geographic Panel Step toggle listener
   const geoToggleBtn = document.getElementById('m-toggle-geo');
   const switchStatusText = document.getElementById('switch-status-text');
 
@@ -272,6 +400,28 @@ function refreshMsgForm() {
       runtimeCollection[activeMsgIndex].geo_on = newState;
     });
   }
+
+  // 6. Visual Rich-Text Editor for Template Content
+  const msgEditor = document.getElementById('m-field-cnt');
+  msgEditor.innerHTML = (item.content || '').replace(/\n/g, '<br>');
+  setupRichEditor(msgEditor, (updatedHtml) => {
+    runtimeCollection[activeMsgIndex].content = updatedHtml;
+  }, false);
+
+  // 7. Duplicate & Delete action buttons
+  document.getElementById('modal-duplicate-btn').addEventListener('click', () => {
+    const original = runtimeCollection[activeMsgIndex];
+    const cloned = {
+      ...original,
+      label: `${original.label} (Copy)`,
+      hkMod: 'none',
+      hkKey: ''
+    };
+    runtimeCollection.splice(activeMsgIndex + 1, 0, cloned);
+    activeMsgIndex = activeMsgIndex + 1;
+    populateMsgList();
+    refreshMsgForm();
+  });
 
   document.getElementById('modal-delete-btn').addEventListener('click', () => {
     runtimeCollection.splice(activeMsgIndex, 1);
@@ -305,7 +455,7 @@ function refreshLocForm() {
   container.innerHTML = `
     <div style="margin-bottom: 12px;">
       <label>Location Label Name</label>
-      <input type="text" id="l-field-lbl" value="${runtimeLocations[activeLocIndex].label || ''}">
+      <input type="text" id="l-field-lbl">
     </div>
     <div style="margin-bottom: 14px;">
       <label>Macro Replacement Value (Press Ctrl + B to bold)</label>
@@ -314,11 +464,14 @@ function refreshLocForm() {
     <button type="button" id="modal-loc-delete-btn" style="background-color:#ef4444; color:white; border:none; padding:8px 14px; border-radius:6px; cursor:pointer;">🗑️ Delete Location</button>
   `;
 
-  document.getElementById('l-field-lbl').addEventListener('input', (e) => {
+  const locInput = document.getElementById('l-field-lbl');
+  locInput.value = runtimeLocations[activeLocIndex].label || '';
+
+  locInput.addEventListener('input', (e) => {
     const newName = e.target.value.trim();
     runtimeLocations[activeLocIndex].label = newName;
     const activeRow = document.querySelector('#custom-loc-list .selected-active');
-    if (activeRow) activeRow.textContent = newName || `[Blank Entry #${activeLocIndex + 1}]`;
+    if (activeRow) renderSidebarRowContent(activeRow, runtimeLocations[activeLocIndex], activeLocIndex);
   });
 
   const locEditor = document.getElementById('l-field-cnt');
@@ -397,6 +550,153 @@ function processJSONDataUpload(event) {
   reader.readAsText(file);
 }
 
+function processJSONDataMerge(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    try {
+      const parsedData = JSON.parse(e.target.result);
+
+      if (!parsedData || (!Array.isArray(parsedData.messages) && !Array.isArray(parsedData.categories) && !Array.isArray(parsedData.locations))) {
+        alert('Invalid schema structure. JSON must contain "categories", "messages", or "locations" arrays.');
+        return;
+      }
+
+      // 1. Pre-scan for any duplicate labels/IDs across categories, messages, and locations
+      let duplicateCount = 0;
+
+      if (Array.isArray(parsedData.categories)) {
+        parsedData.categories.forEach(incomingCat => {
+          const exists = runtimeCategories.some(
+            c => c.id === incomingCat.id || (c.label && incomingCat.label && c.label.toLowerCase() === incomingCat.label.toLowerCase())
+          );
+          if (exists) duplicateCount++;
+        });
+      }
+
+      if (Array.isArray(parsedData.messages)) {
+        parsedData.messages.forEach(incomingMsg => {
+          const exists = runtimeCollection.some(
+            m => m.label && incomingMsg.label && m.label.toLowerCase() === incomingMsg.label.toLowerCase()
+          );
+          if (exists) duplicateCount++;
+        });
+      }
+
+      if (Array.isArray(parsedData.locations)) {
+        parsedData.locations.forEach(incomingLoc => {
+          const exists = runtimeLocations.some(
+            l => l.label && incomingLoc.label && l.label.toLowerCase() === incomingLoc.label.toLowerCase()
+          );
+          if (exists) duplicateCount++;
+        });
+      }
+
+      // 2. Ask the user how to handle duplicates if any were detected
+      let overwriteDuplicates = false;
+      if (duplicateCount > 0) {
+        overwriteDuplicates = confirm(
+          `Found ${duplicateCount} matching item(s) that already exist in your settings.\n\n` +
+          `• Click OK to OVERWRITE existing items with the imported ones.\n` +
+          `• Click Cancel to SKIP duplicates and only add brand-new items.`
+        );
+      }
+
+      let addedCount = { cats: 0, msgs: 0, locs: 0 };
+      let updatedCount = { cats: 0, msgs: 0, locs: 0 };
+      let skippedCount = 0;
+
+      // 3. Merge Categories
+      if (Array.isArray(parsedData.categories)) {
+        parsedData.categories.forEach(incomingCat => {
+          const existingIdx = runtimeCategories.findIndex(
+            c => c.id === incomingCat.id || (c.label && incomingCat.label && c.label.toLowerCase() === incomingCat.label.toLowerCase())
+          );
+          if (existingIdx !== -1) {
+            if (overwriteDuplicates) {
+              runtimeCategories[existingIdx] = { ...runtimeCategories[existingIdx], ...incomingCat };
+              updatedCount.cats++;
+            } else {
+              skippedCount++;
+            }
+          } else {
+            runtimeCategories.push(incomingCat);
+            addedCount.cats++;
+          }
+        });
+      }
+
+      // 4. Merge Messages
+      if (Array.isArray(parsedData.messages)) {
+        parsedData.messages.forEach(incomingMsg => {
+          const existingIdx = runtimeCollection.findIndex(
+            m => m.label && incomingMsg.label && m.label.toLowerCase() === incomingMsg.label.toLowerCase()
+          );
+          if (existingIdx !== -1) {
+            if (overwriteDuplicates) {
+              runtimeCollection[existingIdx] = { ...runtimeCollection[existingIdx], ...incomingMsg };
+              updatedCount.msgs++;
+            } else {
+              skippedCount++;
+            }
+          } else {
+            runtimeCollection.push(incomingMsg);
+            addedCount.msgs++;
+          }
+        });
+      }
+
+      // 5. Merge Locations
+      if (Array.isArray(parsedData.locations)) {
+        parsedData.locations.forEach(incomingLoc => {
+          const existingIdx = runtimeLocations.findIndex(
+            l => l.label && incomingLoc.label && l.label.toLowerCase() === incomingLoc.label.toLowerCase()
+          );
+          if (existingIdx !== -1) {
+            if (overwriteDuplicates) {
+              runtimeLocations[existingIdx] = { ...runtimeLocations[existingIdx], ...incomingLoc };
+              updatedCount.locs++;
+            } else {
+              skippedCount++;
+            }
+          } else {
+            runtimeLocations.push(incomingLoc);
+            addedCount.locs++;
+          }
+        });
+      }
+
+      // Persist merged data to localStorage
+      localStorage.setItem('customCategories', JSON.stringify(runtimeCategories));
+      localStorage.setItem('customMessages', JSON.stringify(runtimeCollection));
+      localStorage.setItem('customLocations', JSON.stringify(runtimeLocations));
+
+      // Refresh UI lists & active forms
+      populateCatList();
+      populateMsgList();
+      populateLocList();
+      refreshCatForm();
+      refreshMsgForm();
+      refreshLocForm();
+
+      alert(
+        `🔀 Merge complete!\n` +
+        `• Added: ${addedCount.cats} categories, ${addedCount.msgs} messages, ${addedCount.locs} locations\n` +
+        `• Updated: ${updatedCount.cats} categories, ${updatedCount.msgs} messages, ${updatedCount.locs} locations\n` +
+        `• Skipped: ${skippedCount} duplicate(s)`
+      );
+    } catch (err) {
+      console.error('Merge processor exception encountered:', err);
+      alert('Failed to parse JSON file. Check syntax formatting and retry.');
+    } finally {
+      event.target.value = '';
+    }
+  };
+  reader.readAsText(file);
+}
+
 // --------------------------------------------------------
 // PROCESSORS & LIFECYCLE
 // --------------------------------------------------------
@@ -440,14 +740,21 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const picker = document.getElementById('hidden-file-picker');
+  const mergePicker = document.getElementById('hidden-merge-picker');
   const exportBtn = document.getElementById('export-json-btn');
   const importBtn = document.getElementById('import-json-btn');
+  const mergeBtn = document.getElementById('merge-json-btn');
 
   if (exportBtn) exportBtn.addEventListener('click', triggerJSONDataExport);
   if (importBtn && picker) {
     importBtn.addEventListener('click', () => picker.click());
     picker.addEventListener('change', processJSONDataUpload);
   }
+  if (mergeBtn && mergePicker) {
+    mergeBtn.addEventListener('click', () => mergePicker.click());
+    mergePicker.addEventListener('change', processJSONDataMerge);
+  }
+
 
   document.getElementById('modal-cat-create-btn').addEventListener('click', () => {
     runtimeCategories.push({ id: 'cat-' + Date.now(), label: 'New Category' });
@@ -481,6 +788,39 @@ document.addEventListener('DOMContentLoaded', () => {
     localStorage.setItem('customLocations', JSON.stringify(runtimeLocations));
     window.close();
   });
+
+  const resetDefaultsBtn = document.getElementById('reset-defaults-btn');
+  if (resetDefaultsBtn) {
+    resetDefaultsBtn.addEventListener('click', () => {
+      const confirmed = confirm(
+        'Reset all categories, messages, and locations back to the built-in defaults?\n\n' +
+        'Any custom templates or edits that have not been exported will be lost.'
+      );
+      if (!confirmed) return;
+
+      localStorage.removeItem('customCategories');
+      localStorage.removeItem('customMessages');
+      localStorage.removeItem('customLocations');
+
+      runtimeCategories = [...hardcodedDefaults];
+      runtimeCollection = JSON.parse(JSON.stringify(messages));
+      runtimeLocations = JSON.parse(JSON.stringify(locations));
+
+      activeCatIndex = 0;
+      activeMsgIndex = 0;
+      activeLocIndex = 0;
+
+      populateCatList();
+      populateMsgList();
+      populateLocList();
+      refreshCatForm();
+      refreshMsgForm();
+      refreshLocForm();
+
+      alert('✅ Restored to factory defaults!');
+    });
+  }
+
 
   document.getElementById('modal-cancel-btn').addEventListener('click', () => window.close());
 

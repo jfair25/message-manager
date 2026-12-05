@@ -6,6 +6,8 @@ let selectedCategory = '';
 
 // Pre-query frequently accessed layout containers (Cache)
 const DOM = {
+  pinnedContainer: document.getElementById('pinned-container'),
+  pinnedButtons: document.getElementById('pinned-buttons'),
   catSection: document.getElementById('category-container'),
   msgContainer: document.getElementById('msg-buttons'),
   geoContainer: document.getElementById('geo-buttons'),
@@ -22,6 +24,8 @@ const DOM = {
 
 function populateCategories() {
   currentActiveView = 'categories';
+
+  populatePinnedFavorites();
 
   const catSection = document.getElementById('category-container');
   const msgContainer = document.getElementById('msg-buttons');
@@ -89,12 +93,55 @@ function populateCategories() {
   DOM.catButtons.appendChild(fragment);
 }
 
+function populatePinnedFavorites() {
+  if (!DOM.pinnedContainer || !DOM.pinnedButtons) return;
+
+  const savedData = localStorage.getItem('customMessages');
+  const activeMessages = savedData ? JSON.parse(savedData) : messages;
+  const pinnedList = activeMessages.filter(m => m.pinned === true || m.pinned === '1');
+
+  if (pinnedList.length === 0) {
+    DOM.pinnedContainer.setAttribute('hidden', 'true');
+    return;
+  }
+
+  DOM.pinnedButtons.innerHTML = '';
+  DOM.pinnedContainer.removeAttribute('hidden');
+
+  const fragment = document.createDocumentFragment();
+  pinnedList.forEach(buttonHash => {
+    const button = document.createElement('button');
+    button.className = `btn ${buttonHash.className}`;
+
+    const labelSpan = document.createElement('span');
+    labelSpan.textContent = buttonHash.label;
+    button.appendChild(labelSpan);
+
+    if (buttonHash.hkMod && buttonHash.hkMod !== 'none' && buttonHash.hkKey) {
+      const badge = document.createElement('span');
+      badge.className = 'hotkey-badge';
+      badge.textContent = `${buttonHash.hkMod.toUpperCase()}+${buttonHash.hkKey.toUpperCase()}`;
+      button.appendChild(badge);
+    }
+
+    button.addEventListener('click', () => {
+      if (DOM.pinnedContainer) DOM.pinnedContainer.setAttribute('hidden', 'true');
+      selectMessageTemplate(buttonHash, false);
+    });
+
+    fragment.appendChild(button);
+  });
+
+  DOM.pinnedButtons.appendChild(fragment);
+}
+
 function selectMessageTemplate(buttonHash, autoCopy = false) {
   if (DOM.catSection) DOM.catSection.setAttribute('hidden', 'true');
   if (DOM.msgContainer) DOM.msgContainer.setAttribute('hidden', 'true');
   if (DOM.geoContainer) DOM.geoContainer.setAttribute('hidden', 'true');
   if (DOM.miscFields) DOM.miscFields.setAttribute('hidden', 'true');
   if (DOM.backBtnContainer) DOM.backBtnContainer.removeAttribute('hidden');
+  if (DOM.pinnedContainer) DOM.pinnedContainer.setAttribute('hidden', 'true');
 
   selectedCategory = buttonHash.category;
   localStorage.setItem('globalLabel', buttonHash.label);
@@ -128,6 +175,7 @@ function populateMsgsFiltered() {
   DOM.msgContainer.innerHTML = '';
   DOM.msgContainer.removeAttribute('hidden');
   if (DOM.backBtnContainer) DOM.backBtnContainer.removeAttribute('hidden');
+  if (DOM.pinnedContainer) DOM.pinnedContainer.setAttribute('hidden', 'true');
 
   const savedData = localStorage.getItem('customMessages');
   const activeMessages = savedData ? JSON.parse(savedData) : messages;
@@ -259,7 +307,6 @@ function miscellaneous(geoAutoSkipped = false) {
   const geo_on = localStorage.getItem("globalGeo_on");
   currentActiveView = (geo_on == 1) ? 'misc' : 'misc_skipped_geos';
 
-
   if (DOM.inputs.ldap) DOM.inputs.ldap.setAttribute('hidden', 'true');
   if (DOM.inputs.car) DOM.inputs.car.setAttribute('hidden', 'true');
   if (DOM.inputs.charge) DOM.inputs.charge.setAttribute('hidden', 'true');
@@ -352,11 +399,12 @@ function autoExtractClipboardData() {
     if (/^[\s\-\/]+$/.test(d)) {
       d = '';
     }
-    
+
     // Map clipboard alert aliases to exact regular template button labels
     const alertAliases = {
       'liberty charge too high': 'Charge Too High',
-      'parked in production mission': 'Parked in Production'
+      'parked in production mission': 'Parked in Production',
+      'extremely low energy': 'Charge Too Low'
     };
 
     if (m && alertAliases[m.toLowerCase()]) {
@@ -367,13 +415,12 @@ function autoExtractClipboardData() {
     const driverPingMap = {
       'parked in production': 'Parked in Production Ping',
       'very long break': 'Very Long Break Ping',
-      'still at shift start location': 'Still at Shift Start Location Ping'
+      'still at shift start location': 'Still at Shift Start Location Ping',
     };
 
     if (d !== '' && driverPingMap[m.toLowerCase()]) {
       m = driverPingMap[m.toLowerCase()];
     }
-
 
     const inputsMap = { ldap: d, car: c, charge: p };
     const storageKeys = { ldap: 'globalLdap', car: 'globalCar', charge: 'globalCharge' };
@@ -485,8 +532,6 @@ async function performCopy(isAutoCopy = false) {
     console.error('Copy metrics compilation loop interrupted:', err);
   }
 }
-
-
 
 document.addEventListener('DOMContentLoaded', () => {
   const backBtn = document.querySelector('.backBtn');
