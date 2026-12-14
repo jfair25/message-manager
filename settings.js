@@ -1,14 +1,15 @@
-import { categories, locations, messages } from './messages.js';
+import { categories, locations, messages, depots } from './messages.js';
 
 let runtimeCategories = [];
 let runtimeCollection = [];
 let runtimeLocations = [];
+let runtimeDepots = [];
 
 let activeCatIndex = 0;
 let activeMsgIndex = 0;
 let activeLocIndex = 0;
+let activeDepotIndex = 0;
 
-// Shared structural reordering lifecycle handlers pipeline
 function bindDragLifecycleHandlers(element, index, dataArray, storageKey, rebuildCallback) {
   element.draggable = true;
 
@@ -38,13 +39,12 @@ function renderSidebarRowContent(rowElement, item, fallbackIndex) {
 
   const labelSpan = document.createElement('span');
   labelSpan.className = 'drag-row-label';
-  labelSpan.textContent = item.label || `[Blank Entry #${fallbackIndex + 1}]`;
+  labelSpan.textContent = item.label || item.name || `[Blank Entry #${fallbackIndex + 1}]`;
   rowElement.appendChild(labelSpan);
 
   const badgesWrap = document.createElement('span');
   badgesWrap.className = 'drag-row-badges';
 
-  // 1. Pinned Favorite Star
   if (item.pinned === true || item.pinned === '1') {
     const star = document.createElement('span');
     star.className = 'sidebar-star';
@@ -53,7 +53,6 @@ function renderSidebarRowContent(rowElement, item, fallbackIndex) {
     badgesWrap.appendChild(star);
   }
 
-  // 2. Hidden / Uncategorized Indicator (only for message items)
   if ('category' in item && (!item.category || item.category === 'none')) {
     const hiddenBadge = document.createElement('span');
     hiddenBadge.className = 'sidebar-badge';
@@ -62,7 +61,6 @@ function renderSidebarRowContent(rowElement, item, fallbackIndex) {
     badgesWrap.appendChild(hiddenBadge);
   }
 
-  // 3. Assigned Hotkey Badge
   if (item.hkMod && item.hkMod !== 'none' && item.hkKey) {
     const hkBadge = document.createElement('span');
     hkBadge.className = 'sidebar-badge';
@@ -76,7 +74,6 @@ function renderSidebarRowContent(rowElement, item, fallbackIndex) {
   }
 }
 
-// Helper to minimize DOM paint overheads across all lists templates
 function buildListDOM(containerId, dataArray, activeIndex, storageKey, onRowClick, rebuildCallback) {
   const container = document.getElementById(containerId);
   if (!container) return;
@@ -95,17 +92,13 @@ function buildListDOM(containerId, dataArray, activeIndex, storageKey, onRowClic
   container.appendChild(fragment);
 }
 
-
-// Helper to configure visual rich-text boxes (Ctrl+B without raw HTML tags)
 function setupRichEditor(element, onUpdateCallback, singleLine = false) {
   if (!element) return;
 
-  // 1. Sync rich HTML content whenever the user types or formats text
   element.addEventListener('input', () => {
     onUpdateCallback(element.innerHTML);
   });
 
-  // 2. Ensure Ctrl+B / Cmd+B toggles bold visually and triggers state sync
   element.addEventListener('keydown', (e) => {
     if (singleLine && e.key === 'Enter') {
       e.preventDefault();
@@ -119,7 +112,6 @@ function setupRichEditor(element, onUpdateCallback, singleLine = false) {
     }
   });
 
-  // 3. Strip external messy styles when pasting text into the editor
   element.addEventListener('paste', (e) => {
     e.preventDefault();
     const plainText = (e.clipboardData || window.clipboardData).getData('text/plain');
@@ -127,9 +119,6 @@ function setupRichEditor(element, onUpdateCallback, singleLine = false) {
   });
 }
 
-// --------------------------------------------------------
-// CATEGORIES HUB
-// --------------------------------------------------------
 function populateCatList() {
   buildListDOM('custom-cat-list', runtimeCategories, activeCatIndex, 'customCategories', (idx) => {
     activeCatIndex = idx;
@@ -182,10 +171,6 @@ function refreshCatForm() {
   });
 }
 
-
-// --------------------------------------------------------
-// MESSAGES HUB
-// --------------------------------------------------------
 function populateMsgList() {
   buildListDOM('custom-msg-list', runtimeCollection, activeMsgIndex, 'customMessages', (idx) => {
     activeMsgIndex = idx;
@@ -260,6 +245,266 @@ function refreshMsgForm() {
       </div>
     </div>
     <div style="margin-bottom: 14px;">
+      <label>Conditional Input Fields</label>
+      <select id="m-field-misc">
+        <option value="0" ${item.misc == "0" ? 'selected' : ''}>None (Copy Immediately)</option>
+        <option value="1" ${item.misc == "1" ? 'selected' : ''}>Car Number Only</option>
+        <option value="2" ${item.misc == "2" ? 'selected' : ''}>Car Number + Charge %</option>
+        <option value="3" ${item.misc == "3" ? 'selected' : ''}>Car Number + Driver LDAP</option>
+        <option value="4" ${item.misc == "4" ? 'selected' : ''}>Car Number + Driver LDAP + Charge %</option>
+      </select>
+    </div>
+    <div style="margin-bottom: 14px;">
+      <label>Template Content Text (Highlight & press Ctrl + B to bold)</label>
+      <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px;">{geo} for Location, {car} for Car #, {ldap} for LDAP, {charge} for Charge %, {date} for Today's Date, {name} for Your Name</div>
+      <div id="m-field-cnt" class="rich-editor rich-editor-area" contenteditable="true" data-placeholder="Enter message template..."></div>
+    </div>
+    <div style="display: flex; gap: 10px; margin-top: 8px;">
+      <button type="button" id="modal-duplicate-btn" style="background-color: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); padding: 8px 14px; border-radius: 6px; cursor: pointer;">📋 Duplicate Message</button>
+      <button type="button" id="modal-delete-btn" style="background-color:#ef4444; color:white; border:none; padding:8px 14px; border-radius:6px; cursor:pointer;">🗑️ Delete Message</button>
+    </div>
+  `;
+
+  const labelInput = document.getElementById('m-field-lbl');
+  const hkKeyInput = document.getElementById('m-field-hkkey');
+  labelInput.value = item.label || '';
+  hkKeyInput.value = currentKey;
+
+  const syncActiveSidebarRow = () => {
+    const activeRow = document.querySelector('#custom-msg-list .selected-active');
+    if (activeRow) {
+      renderSidebarRowContent(activeRow, runtimeCollection[activeMsgIndex], activeMsgIndex);
+    }
+  };
+
+  labelInput.addEventListener('input', (e) => {
+    runtimeCollection[activeMsgIndex].label = e.target.value.trim();
+    syncActiveSidebarRow();
+  });
+
+  const liveFields = { category: 'm-field-category', misc: 'm-field-misc' };
+  Object.keys(liveFields).forEach(key => {
+    document.getElementById(liveFields[key]).addEventListener('change', (e) => {
+      runtimeCollection[activeMsgIndex][key] = e.target.value;
+      if (key === 'category') {
+        syncActiveSidebarRow();
+      }
+    });
+  });
+
+  const hkModSelect = document.getElementById('m-field-hkmod');
+  const clearHkBtn = document.getElementById('m-clear-hk-btn');
+  const conflictBanner = document.getElementById('hk-conflict-warning');
+
+  const checkHotkeyConflict = () => {
+    const conflict = findDuplicateHotkeyMessage(
+      runtimeCollection[activeMsgIndex].hkMod,
+      runtimeCollection[activeMsgIndex].hkKey,
+      activeMsgIndex
+    );
+    if (conflict && conflictBanner) {
+      conflictBanner.textContent = `⚠️ Conflict: Already assigned to "${conflict.label}"`;
+      conflictBanner.style.display = 'block';
+    } else if (conflictBanner) {
+      conflictBanner.style.display = 'none';
+    }
+  };
+
+  checkHotkeyConflict();
+
+  hkModSelect.addEventListener('change', (e) => {
+    const mod = e.target.value;
+    runtimeCollection[activeMsgIndex].hkMod = mod;
+    if (mod === 'none') {
+      runtimeCollection[activeMsgIndex].hkKey = '';
+      hkKeyInput.value = '';
+      hkKeyInput.disabled = true;
+    } else {
+      hkKeyInput.disabled = false;
+      hkKeyInput.focus();
+    }
+    checkHotkeyConflict();
+    syncActiveSidebarRow();
+  });
+
+  hkKeyInput.addEventListener('input', (e) => {
+    const cleanKey = e.target.value.trim().toLowerCase();
+    e.target.value = cleanKey;
+    runtimeCollection[activeMsgIndex].hkKey = cleanKey;
+    checkHotkeyConflict();
+    syncActiveSidebarRow();
+  });
+
+  clearHkBtn.addEventListener('click', () => {
+    runtimeCollection[activeMsgIndex].hkMod = 'none';
+    runtimeCollection[activeMsgIndex].hkKey = '';
+    hkModSelect.value = 'none';
+    hkKeyInput.value = '';
+    hkKeyInput.disabled = true;
+    checkHotkeyConflict();
+    syncActiveSidebarRow();
+  });
+
+  const pinToggleBtn = document.getElementById('m-toggle-pin');
+  const pinStatusText = document.getElementById('pin-status-text');
+
+  if (pinToggleBtn) {
+    pinStatusText.style.color = item.pinned ? '#10b981' : '#9ca3af';
+    pinToggleBtn.addEventListener('click', () => {
+      const isNowPinned = pinToggleBtn.dataset.state !== '1';
+      pinToggleBtn.dataset.state = isNowPinned ? '1' : '0';
+      pinStatusText.textContent = isNowPinned ? 'Pinned' : 'Not Pinned';
+      pinStatusText.style.color = isNowPinned ? '#10b981' : '#9ca3af';
+      runtimeCollection[activeMsgIndex].pinned = isNowPinned;
+      syncActiveSidebarRow();
+    });
+  }
+
+  const geoToggleBtn = document.getElementById('m-toggle-geo');
+  const switchStatusText = document.getElementById('switch-status-text');
+
+  const updateToggleUI = (state) => {
+    const isEnabled = state === "1";
+    geoToggleBtn.dataset.state = isEnabled ? "1" : "0";
+    switchStatusText.textContent = isEnabled ? "Enabled" : "Skipped";
+    switchStatusText.style.color = isEnabled ? "#10b981" : "#9ca3af";
+  };
+
+  if (geoToggleBtn) {
+    updateToggleUI(item.geo_on);
+    geoToggleBtn.addEventListener('click', () => {
+      const newState = geoToggleBtn.dataset.state === "1" ? "0" : "1";
+      updateToggleUI(newState);
+      runtimeCollection[activeMsgIndex].geo_on = newState;
+    });
+  }
+
+  const msgEditor = document.getElementById('m-field-cnt');
+  msgEditor.innerHTML = (item.content || '').replace(/\n/g, '<br>');
+  setupRichEditor(msgEditor, (updatedHtml) => {
+    runtimeCollection[activeMsgIndex].content = updatedHtml;
+  }, false);
+
+  document.getElementById('modal-duplicate-btn').addEventListener('click', () => {
+    const original = runtimeCollection[activeMsgIndex];
+    const cloned = {
+      ...original,
+      label: `${original.label} (Copy)`,
+      hkMod: 'none',
+      hkKey: ''
+    };
+    runtimeCollection.splice(activeMsgIndex + 1, 0, cloned);
+    activeMsgIndex = activeMsgIndex + 1;
+    populateMsgList();
+    refreshMsgForm();
+  });
+
+  document.getElementById('modal-delete-btn').addEventListener('click', () => {
+    runtimeCollection.splice(activeMsgIndex, 1);
+    activeMsgIndex = Math.max(0, activeMsgIndex - 1);
+    populateMsgList();
+    refreshMsgForm();
+  });
+}
+
+function populateLocList() {
+  buildListDOM('custom-loc-list', runtimeLocations, activeLocIndex, 'customLocations', (idx) => {
+    activeLocIndex = idx;
+    populateLocList();
+    refreshLocForm();
+  }, () => {
+    populateLocList();
+    refreshLocForm();
+  });
+}
+
+function refreshLocForm() {
+  const container = document.getElementById('modal-loc-editor-fields');
+  if (!container) return;
+  if (runtimeLocations.length === 0) {
+    container.innerHTML = `<div style="font-size:12px; color:#9ca3af; text-align:center; padding:20px;">No locations found.</div>`;
+    return;
+  }
+  container.innerHTML = `
+    <div style="margin-bottom: 12px;">
+      <label>Location Label Name</label>
+      <input type="text" id="l-field-lbl">
+    </div>
+    <div style="margin-bottom: 14px;">
+      <label>Macro Replacement Value (Press Ctrl + B to bold)</label>
+      <div id="l-field-cnt" class="rich-editor rich-editor-single" contenteditable="true" data-placeholder="e.g. 🍑 ATL AVOS- "></div>
+    </div>
+    <button type="button" id="modal-loc-delete-btn" style="background-color:#ef4444; color:white; border:none; padding:8px 14px; border-radius:6px; cursor:pointer;">🗑️ Delete Location</button>
+  `;
+
+  const locInput = document.getElementById('l-field-lbl');
+  locInput.value = runtimeLocations[activeLocIndex].label || '';
+
+  locInput.addEventListener('input', (e) => {
+    const newName = e.target.value.trim();
+    runtimeLocations[activeLocIndex].label = newName;
+    const activeRow = document.querySelector('#custom-loc-list .selected-active');
+    if (activeRow) renderSidebarRowContent(activeRow, runtimeLocations[activeLocIndex], activeLocIndex);
+  });
+
+  const locEditor = document.getElementById('l-field-cnt');
+  locEditor.innerHTML = runtimeLocations[activeLocIndex].content || '';
+  setupRichEditor(locEditor, (updatedHtml) => {
+    runtimeLocations[activeLocIndex].content = updatedHtml;
+  }, true);
+
+  document.getElementById('modal-loc-delete-btn').addEventListener('click', () => {
+    runtimeLocations.splice(activeLocIndex, 1);
+    activeLocIndex = Math.max(0, activeLocIndex - 1);
+    populateLocList();
+    refreshLocForm();
+  });
+}
+
+function populateDepotList() {
+  buildListDOM('custom-depot-list', runtimeDepots, activeDepotIndex, 'customDepots', (idx) => {
+    activeDepotIndex = idx;
+    populateDepotList();
+    refreshDepotForm();
+  }, () => {
+    populateDepotList();
+    refreshDepotForm();
+  });
+}
+
+function refreshDepotForm() {
+  const container = document.getElementById('modal-depot-editor-fields');
+  if (!container) return;
+  if (runtimeDepots.length === 0) {
+    container.innerHTML = `<div style="font-size:12px; color:#9ca3af; text-align:center; padding:20px;">No depots found. Click ➕ Add to create one.</div>`;
+    return;
+  }
+
+  const item = runtimeDepots[activeDepotIndex];
+  const coords = Array.isArray(item.coords) ? item.coords : ['', '', '', ''];
+
+  container.innerHTML = `
+    <div style="margin-bottom: 14px;">
+      <label>Depot Name (Displayed in Green Above Copy Button)</label>
+      <input type="text" id="d-field-name" placeholder="e.g. Toland Depot">
+    </div>
+    <div style="margin-bottom: 14px;">
+      <label>Boundary Coordinates (4 Corners: Latitude, Longitude)</label>
+      <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 8px;">Enter the 4 boundary corners in clockwise or counter-clockwise order.</div>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <input type="text" id="d-coord-0" placeholder="Corner 1 (e.g. 37.745067, -122.395189)">
+        <input type="text" id="d-coord-1" placeholder="Corner 2 (e.g. 37.746008, -122.396938)">
+        <input type="text" id="d-coord-2" placeholder="Corner 3 (e.g. 37.745228, -122.397589)">
+        <input type="text" id="d-coord-3" placeholder="Corner 4 (e.g. 37.744293, -122.395919)">
+      </div>
+    </div>
+    <button type="button" id="modal-depot-delete-btn" style="background-color:#ef4444; color:white; border:none; padding:8px 14px; border-radius:6px; cursor:pointer;">🗑️ Delete Depot</button>
+  `;
+
+  const nameInput = document.getElementById('d-field-name');
+  nameInput.value = item.name || '';
+  nameInput.addEventListener('input', (e) => {
+    runtimeDepots[activeDepotIndex].name = e.target.van-bottom: 14px;">
       <label>Conditional Input Fields</label>
       <select id="m-field-misc">
         <option value="0" ${item.misc == "0" ? 'selected' : ''}>None (Copy Immediately)</option>
