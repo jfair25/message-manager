@@ -1,41 +1,223 @@
 import { categories, locations, messages, retreiveGlobalMsg } from './messages.js';
 
 // Global state navigation routers
+let currentActiveViewimport { categories, locations, messages, depots, retreiveGlobalMsg } from './messages.js';
+
 let currentActiveView = 'categories';
 let selectedCategory = '';
 
-// Pre-query frequently accessed layout containers (Cache)
-const DOM = {
-  pinnedContainer: document.getElementById('pinned-container'),
-  pinnedButtons: document.getElementById('pinned-buttons'),
-  catSection: document.getElementById('category-container'),
-  msgContainer: document.getElementById('msg-buttons'),
-  geoContainer: document.getElementById('geo-buttons'),
-  miscFields: document.getElementById('misc-fields'),
-  backBtnContainer: document.getElementById('back'),
-  catButtons: document.getElementById('category-buttons'),
-  successMsg: document.getElementById('message'),
-  inputs: {
-    ldap: document.getElementById('ldap'),
-    car: document.getElementById('car'),
-    charge: document.getElementById('charge')
+const getEl = (id) => document.getElementById(id);
+
+function parseLatLng(str) {
+  if (!str) return null;
+  const match = String(str).match(/(-?\d{1,2}\.\d+)[\s,]+(-?\d{1,3}\.\d+)/);
+  if (!match) return null;
+  const lat = parseFloat(match[1]);
+  const lng = parseFloat(match[2]);
+  return (Number.isNaN(lat) || Number.isNaN(lng)) ? null : [lat, lng];
+}
+
+function checkDepotLocation(rawText) {
+  if (!rawText) return 'Outside SF/LA depots';
+
+  const matches = [...rawText.matchAll(/(-?\d{1,2}\.\d+)[\s,]+(-?\d{1,3}\.\d+)/g)];
+  if (matches.length === 0) return 'Outside SF/LA depots';
+
+  const lastMatch = matches[matches.length - 1];
+  const lat = parseFloat(lastMatch[1]);
+  const lng = parseFloat(lastMatch[2]);
+  if (Number.isNaN(lat) || Number.isNaN(lng)) return 'Outside SF/LA depots';
+
+  for (const depot of depots) {
+    const polygon = (depot.coords || []).map(parseLatLng).filter(Boolean);
+    if (polygon.length < 3) continue;
+
+    let isInside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      const [xi, yi] = polygon[i];
+      const [xj, yj] = polygon[j];
+
+      const intersects = ((yi > lng) !== (yj > lng)) &&
+        (lat < (xj - xi) * (lng - yi) / ((yj - yi) || Number.EPSILON) + xi);
+
+      if (intersects) isInside = !isInside;
+    }
+
+    if (isInside && depot.name) {
+      return depot.name;
+    }
   }
-};
+
+  return 'Outside SF/LA depots';
+}
+
+
+function updateDepotDisplay() {
+  const menuBtn = getEl('menu-dots-btn');
+  if (!menuBtn || !menuBtn.parentNode) return;
+
+  let depotEl = getEl('depot-location');
+
+  if (depotEl && depotEl.nextElementSibling !== menuBtn) {
+    depotEl.remove();
+    depotEl = null;
+  }
+
+  let headerRow = getEl('top-nav-header');
+  if (!headerRow) {
+    headerRow = document.createElement('div');
+    headerRow.id = 'top-nav-header';
+    menuBtn.parentNode.insertBefore(headerRow, menuBtn);
+    headerRow.appendChild(menuBtn);
+  }
+
+  headerRow.style.position = 'relative';
+  headerRow.style.display = 'flex';
+  headerRow.style.alignItems = 'center';
+  headerRow.style.justifyContent = 'space-between';
+  headerRow.style.width = '100%';
+  headerRow.style.minHeight = '28px';
+  headerRow.style.marginBottom = '12px';
+
+  if (!depotEl) {
+    depotEl = document.createElement('div');
+    depotEl.id = 'depot-location';
+    menuBtn.parentNode.insertBefore(depotEl, menuBtn);
+  }
+
+  depotEl.style.cssText = 'position: absolute; left: 50%; transform: translateX(-50%); font-weight: 700; font-size: 12px; white-space: nowrap; pointer-events: none;';
+
+  const depotStatus = localStorage.getItem('globalDepot') || 'Outside of known depots';
+  depotEl.textContent = depotStatus;
+  depotEl.style.color = depotStatus !== 'Outside of known depots' ? '#10b981' : '#9ca3af';
+  depotEl.style.display = 'block';
+  depotEl.removeAttribute('hidden');
+}
+
+
+
+function ensureSearchElements() {
+  if (!getEl('template-search')) {
+    const searchContainer = document.createElement('div');
+    searchContainer.id = 'search-container';
+    searchContainer.style.cssText = 'width: 100%; margin-bottom: 10px;';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.id = 'template-search';
+    input.placeholder = 'Search templates (e.g., Charge, ONR, Modem)...';
+    input.autocomplete = 'off';
+    input.style.cssText = 'width: 100%; height: 34px; padding: 6px 12px; background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); font-size: 12px; margin-bottom: 0; box-sizing: border-box;';
+
+    searchContainer.appendChild(input);
+
+    const results = document.createElement('div');
+    results.id = 'search-results';
+    results.setAttribute('hidden', 'true');
+    results.style.cssText = 'display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 4px;';
+
+    const anchor = getEl('pinned-container') || getEl('category-container') || document.body.firstElementChild;
+    if (anchor && anchor.parentNode) {
+      anchor.parentNode.insertBefore(searchContainer, anchor);
+      anchor.parentNode.insertBefore(results, anchor);
+    } else {
+      document.body.prepend(results);
+      document.body.prepend(searchContainer);
+    }
+  }
+}
+
+function filterTemplates(query) {
+  const cleanQuery = query.trim().toLowerCase();
+  const searchResults = getEl('search-results');
+
+  if (!cleanQuery) {
+    if (searchResults) {
+      searchResults.innerHTML = '';
+      searchResults.setAttribute('hidden', 'true');
+    }
+    populateCategories();
+    return;
+  }
+
+  currentActiveView = 'search';
+
+  ['pinned-container', 'category-container', 'msg-buttons', 'geo-buttons', 'misc-fields', 'back'].forEach(id => {
+    const el = getEl(id);
+    if (el) el.setAttribute('hidden', 'true');
+  });
+
+  if (!searchResults) return;
+  searchResults.innerHTML = '';
+  searchResults.removeAttribute('hidden');
+
+  const savedData = localStorage.getItem('customMessages');
+  const activeMessages = savedData ? JSON.parse(savedData) : messages;
+
+  const matches = activeMessages.filter(m =>
+    (m.label && m.label.toLowerCase().includes(cleanQuery)) ||
+    (m.content && m.content.toLowerCase().includes(cleanQuery))
+  );
+
+  if (matches.length === 0) {
+    searchResults.innerHTML = `<div style="grid-column: span 2; text-align:center; color: var(--text-secondary); font-size:12px; padding:20px;">No matching templates</div>`;
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+  matches.forEach(buttonHash => {
+    const button = document.createElement('button');
+    button.className = `btn ${buttonHash.className}`;
+
+    const labelSpan = document.createElement('span');
+    labelSpan.textContent = buttonHash.label;
+    button.appendChild(labelSpan);
+
+    if (buttonHash.hkMod && buttonHash.hkMod !== 'none' && buttonHash.hkKey) {
+      const badge = document.createElement('span');
+      badge.className = 'hotkey-badge';
+      badge.textContent = `${buttonHash.hkMod.toUpperCase()}+${buttonHash.hkKey.toUpperCase()}`;
+      button.appendChild(badge);
+    }
+
+    button.addEventListener('click', () => {
+      searchResults.setAttribute('hidden', 'true');
+      const searchContainer = getEl('search-container');
+      if (searchContainer) searchContainer.setAttribute('hidden', 'true');
+      selectMessageTemplate(buttonHash, false);
+    });
+
+    fragment.appendChild(button);
+  });
+
+  searchResults.appendChild(fragment);
+}
 
 function populateCategories() {
   currentActiveView = 'categories';
 
+  const searchContainer = getEl('search-container');
+  const searchResults = getEl('search-results');
+  const searchInput = getEl('template-search');
+
+  if (searchContainer) searchContainer.removeAttribute('hidden');
+  if (searchResults) searchResults.setAttribute('hidden', 'true');
+  if (searchInput) {
+    searchInput.value = '';
+    searchInput.focus();
+  }
+
   populatePinnedFavorites();
 
-  const catSection = document.getElementById('category-container');
-  const msgContainer = document.getElementById('msg-buttons');
-  const backContainer = document.getElementById('back');
+  const catSection = getEl('category-container');
+  const msgContainer = getEl('msg-buttons');
+  const backContainer = getEl('back');
 
   if (catSection) catSection.removeAttribute('hidden');
   if (msgContainer) msgContainer.setAttribute('hidden', 'true');
   if (backContainer) backContainer.setAttribute('hidden', 'true');
 
-  const containerButtons = document.getElementById('category-buttons');
+  const containerButtons = getEl('category-buttons');
   if (!containerButtons) return;
   containerButtons.innerHTML = '';
 
@@ -48,7 +230,6 @@ function populateCategories() {
     const button = document.createElement('button');
     button.textContent = cat.label;
     button.className = 'btn category-btn-style';
-
     button.draggable = true;
 
     button.addEventListener('dragstart', (e) => {
@@ -90,23 +271,25 @@ function populateCategories() {
     fragment.appendChild(button);
   });
 
-  DOM.catButtons.appendChild(fragment);
+  containerButtons.appendChild(fragment);
 }
 
 function populatePinnedFavorites() {
-  if (!DOM.pinnedContainer || !DOM.pinnedButtons) return;
+  const pinnedContainer = getEl('pinned-container');
+  const pinnedButtons = getEl('pinned-buttons');
+  if (!pinnedContainer || !pinnedButtons) return;
 
   const savedData = localStorage.getItem('customMessages');
   const activeMessages = savedData ? JSON.parse(savedData) : messages;
   const pinnedList = activeMessages.filter(m => m.pinned === true || m.pinned === '1');
 
   if (pinnedList.length === 0) {
-    DOM.pinnedContainer.setAttribute('hidden', 'true');
+    pinnedContainer.setAttribute('hidden', 'true');
     return;
   }
 
-  DOM.pinnedButtons.innerHTML = '';
-  DOM.pinnedContainer.removeAttribute('hidden');
+  pinnedButtons.innerHTML = '';
+  pinnedContainer.removeAttribute('hidden');
 
   const fragment = document.createDocumentFragment();
   pinnedList.forEach(buttonHash => {
@@ -125,64 +308,70 @@ function populatePinnedFavorites() {
     }
 
     button.addEventListener('click', () => {
-      if (DOM.pinnedContainer) DOM.pinnedContainer.setAttribute('hidden', 'true');
+      pinnedContainer.setAttribute('hidden', 'true');
       selectMessageTemplate(buttonHash, false);
     });
 
     fragment.appendChild(button);
   });
 
-  DOM.pinnedButtons.appendChild(fragment);
+  pinnedButtons.appendChild(fragment);
 }
 
 function selectMessageTemplate(buttonHash, autoCopy = false) {
-  if (DOM.catSection) DOM.catSection.setAttribute('hidden', 'true');
-  if (DOM.msgContainer) DOM.msgContainer.setAttribute('hidden', 'true');
-  if (DOM.geoContainer) DOM.geoContainer.setAttribute('hidden', 'true');
-  if (DOM.miscFields) DOM.miscFields.setAttribute('hidden', 'true');
-  if (DOM.backBtnContainer) DOM.backBtnContainer.removeAttribute('hidden');
-  if (DOM.pinnedContainer) DOM.pinnedContainer.setAttribute('hidden', 'true');
+  ['search-container', 'search-results', 'category-container', 'msg-buttons', 'geo-buttons', 'misc-fields', 'pinned-container'].forEach(id => {
+    const el = getEl(id);
+    if (el) el.setAttribute('hidden', 'true');
+  });
+
+  const backBtnContainer = getEl('back');
+  if (backBtnContainer) backBtnContainer.removeAttribute('hidden');
 
   selectedCategory = buttonHash.category;
   localStorage.setItem('globalLabel', buttonHash.label);
-  localStorage.setItem("globalMisc", buttonHash.misc);
-  localStorage.setItem("globalGeo_on", buttonHash.geo_on);
+  localStorage.setItem('globalMisc', buttonHash.misc);
+  localStorage.setItem('globalGeo_on', buttonHash.geo_on);
 
-  const detectedGeo = localStorage.getItem("globalGeo");
+  const detectedGeo = localStorage.getItem('globalGeo');
 
   if (buttonHash.geo_on == 1) {
     if (detectedGeo) {
       miscellaneous(true);
-      if (autoCopy) {
-        performCopy(true);
-      }
+      if (autoCopy) performCopy(true);
     } else {
       populateGeos(autoCopy);
     }
   } else {
-    localStorage.setItem("globalGeo", "");
+    localStorage.setItem('globalGeo', '');
     miscellaneous(false);
-    if (autoCopy) {
-      performCopy(true);
-    }
+    if (autoCopy) performCopy(true);
   }
 }
 
 function populateMsgsFiltered() {
   currentActiveView = 'msgs';
-  if (!DOM.msgContainer) return;
+  const msgContainer = getEl('msg-buttons');
+  if (!msgContainer) return;
 
-  DOM.msgContainer.innerHTML = '';
-  DOM.msgContainer.removeAttribute('hidden');
-  if (DOM.backBtnContainer) DOM.backBtnContainer.removeAttribute('hidden');
-  if (DOM.pinnedContainer) DOM.pinnedContainer.setAttribute('hidden', 'true');
+  const searchContainer = getEl('search-container');
+  const searchResults = getEl('search-results');
+  const backBtnContainer = getEl('back');
+  const pinnedContainer = getEl('pinned-container');
+
+  if (searchContainer) searchContainer.setAttribute('hidden', 'true');
+  if (searchResults) searchResults.setAttribute('hidden', 'true');
+  if (backBtnContainer) backBtnContainer.removeAttribute('hidden');
+  if (pinnedContainer) pinnedContainer.setAttribute('hidden', 'true');
+
+  msgContainer.innerHTML = '';
+  msgContainer.removeAttribute('hidden');
 
   const savedData = localStorage.getItem('customMessages');
   const activeMessages = savedData ? JSON.parse(savedData) : messages;
   const filtered = activeMessages.filter(m => m.category === selectedCategory);
 
   if (filtered.length === 0) {
-    DOM.msgContainer.innerHTML = `<div style="grid-column: span 2; text-align:center; color: var(--text-secondary); font-size:12px; padding:20px;">Empty Category</div>`;
+    msgContainer.innerHTML = `<div style="grid-column: span 2; text-align:center; color: var(--text-secondary); font-size:12px; padding:20px;">Empty Category</div>`;
     return;
   }
 
@@ -242,14 +431,16 @@ function populateMsgsFiltered() {
     });
     fragment.appendChild(button);
   });
-  DOM.msgContainer.appendChild(fragment);
+  msgContainer.appendChild(fragment);
 }
 
 function populateGeos(autoCopyAfterGeo = false) {
   currentActiveView = 'geos';
-  if (!DOM.geoContainer) return;
-  DOM.geoContainer.innerHTML = '';
-  DOM.geoContainer.removeAttribute('hidden');
+  const geoContainer = getEl('geo-buttons');
+  if (!geoContainer) return;
+
+  geoContainer.innerHTML = '';
+  geoContainer.removeAttribute('hidden');
 
   const savedLocs = localStorage.getItem('customLocations');
   const activeLocations = savedLocs ? JSON.parse(savedLocs) : locations;
@@ -259,7 +450,6 @@ function populateGeos(autoCopyAfterGeo = false) {
     const button = document.createElement('button');
     button.textContent = buttonHash.label;
     button.className = `btn ${buttonHash.className}`;
-
     button.draggable = true;
 
     button.addEventListener('dragstart', (e) => {
@@ -291,13 +481,124 @@ function populateGeos(autoCopyAfterGeo = false) {
     });
 
     button.addEventListener('click', () => {
-      DOM.geoContainer.setAttribute('hidden', 'true');
-      localStorage.setItem("globalGeo", buttonHash.content);
+      geoContainer.setAttribute('hidden', 'true');
+      localStorage.setItem('globalGeo', buttonHash.content);
       miscellaneous(false);
-      if (autoCopyAfterGeo) {
-        performCopy(true);
-      }
+      if (autoCopyAfterGeo) performCopy(true);
     });
+    fragment.appendChild(button);
+  });
+  geoContainer.appendChild(fragment);
+}
+
+function miscellaneous(geoAutoSkipped = false) {
+  const geo_on = localStorage.getItem('globalGeo_on');
+  currentActiveView = (geo_on == 1) ? 'misc' : 'misc_skipped_geos';
+
+  ['ldap', 'car', 'charge'].forEach(id => {
+    const el = getEl(id);
+    if (el) el.setAttribute('hidden', 'true');
+  });
+
+  const misc = parseInt(localStorage.getItem('globalMisc'), 10) || 0;
+
+  if (misc === 1 || misc === 2 || misc === 3 || misc === 4) {
+    const carEl = getEl('car');
+    if (carEl) carEl.removeAttribute('hidden');
+  }
+  if (misc === 2 || misc === 4) {
+    const chargeEl = getEl('charge');
+    if (chargeEl) chargeEl.removeAttribute('hidden');
+  }
+  if (misc === 3 || misc === 4) {
+    const ldapEl = getEl('ldap');
+    if (ldapEl) ldapEl.removeAttribute('hidden');
+  }
+
+  ['ldap', 'car', 'charge'].forEach(fieldId => {
+    const wrapper = getEl(fieldId);
+    if (!wrapper) return;
+    const inputElement = wrapper.querySelector('input');
+    const storageKey = `global${fieldId.charAt(0).toUpperCase() + fieldId.slice(1)}`;
+
+    if (inputElement) {
+      inputElement.value = localStorage.getItem(storageKey) || '';
+      if (!inputElement.dataset.hasListener) {
+        inputElement.addEventListener('input', (e) => localStorage.setItem(storageKey, e.target.value));
+        inputElement.dataset.hasListener = 'true';
+      }
+    }
+  });
+
+  updateDepotDisplay();
+
+  const miscFields = getEl('misc-fields');
+  if (miscFields) miscFields.removeAttribute('hidden');
+}
+
+function resolveLocationMacro(rawLoc) {
+  if (!rawLoc) return '';
+  const normalize = (str) => str.toLowerCase().replace(/\./g, '').trim();
+  const cleanLoc = normalize(rawLoc);
+
+  const savedLocs = localStorage.getItem('customLocations');
+  const activeLocations = savedLocs ? JSON.parse(savedLocs) : locations;
+
+  const matchedLoc = activeLocations.find(loc =>
+    (loc.label && normalize(loc.label) === cleanLoc) ||
+    (loc.className && normalize(loc.className) === cleanLoc)
+  );
+
+  return matchedLoc ? matchedLoc.content : `${rawLoc.trim()} `;
+}
+
+
+function autoExtractClipboardData() {
+  ['globalLdap', 'globalCar', 'globalCharge', 'globalGeo', 'globalAutoTemplate', 'globalDepot'].forEach(k => {
+    localStorage.removeItem(k);
+  });
+  ['ldap', 'car', 'charge'].forEach(id => {
+    const field = getEl(id)?.querySelector('input');
+    if (field) field.value = '';
+  });
+  updateDepotDisplay();
+
+  try {
+    const scraper = document.createElement('textarea');
+    scraper.style.position = 'fixed';
+    scraper.style.opacity = '0';
+    document.body.appendChild(scraper);
+
+    scraper.focus();
+    const pasteSuccess = document.execCommand('paste');
+    const text = scraper.value ? scraper.value.trim() : '';
+
+    document.body.removeChild(scraper);
+
+    if (!pasteSuccess || !text) return;
+
+    let d = '';
+    let c = '';
+    let p = '';
+    let l = '';
+    let m = '';
+    let coords = '';
+
+    if (text.includes('|')) {
+      const parts = text.split('|');
+      d = parts.at(0) ? parts.at(0).trim() : '';
+      c = parts.at(1) ? parts.at(1).trim() : '';
+      p = parts.at(2) ? parts.at(2).trim() : '';
+      l = parts.at(3) ? parts.at(3).trim() : '';
+      m = parts.at(4) ? parts.at(4).replace(/_/g, ' ').trim() : '';
+      coords = parts.at(-1) ? parts.at(-1).trim() : '';
+    } else {
+      const driverMatch = text.match(/Drivers\b\s*[:\-]?\s*([\w\d]+(?:\s*[\/\-]\s*[\w\d]+)*)/i);
+      const carMatch = text.match(/Car\s+(\d+)/i);
+      const percentMatch = text.match(/(\d{1,3})%/);
+      const locMatch = text.match(/Fleet\b\s*[:\-]?\s*([^_\r\n]+)_/i);
+
+      d = driverMatch && driverMatch.at(1) ? );
     fragment.appendChild(button);
   });
   DOM.geoContainer.appendChild(fragment);
