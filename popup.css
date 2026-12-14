@@ -318,3 +318,41 @@ button.dragging {
     background-color: rgba(79, 70, 229, 0.25);
     border-color: var(--accent);
 }
+/* --- Live Search Bar & Results --- */
+#search-container {
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+#template-search {
+    width: 100%;
+    height: 34px;
+    padding: 6px 12px;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: 12px;
+    margin-bottom: 0;
+    transition: border-color 0.15s ease;
+}
+
+#template-search:focus {
+    border-color: var(--accent);
+}
+
+#search-results {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+
+#depot-location {
+    margin-left: auto;
+    margin-right: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
