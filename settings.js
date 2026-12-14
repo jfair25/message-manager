@@ -504,243 +504,36 @@ function refreshDepotForm() {
   const nameInput = document.getElementById('d-field-name');
   nameInput.value = item.name || '';
   nameInput.addEventListener('input', (e) => {
-    runtimeDepots[activeDepotIndex].name = e.target.van-bottom: 14px;">
-      <label>Conditional Input Fields</label>
-      <select id="m-field-misc">
-        <option value="0" ${item.misc == "0" ? 'selected' : ''}>None (Copy Immediately)</option>
-        <option value="1" ${item.misc == "1" ? 'selected' : ''}>Car Number Only</option>
-        <option value="2" ${item.misc == "2" ? 'selected' : ''}>Car Number + Charge %</option>
-        <option value="3" ${item.misc == "3" ? 'selected' : ''}>Car Number + Driver LDAP</option>
-        <option value="4" ${item.misc == "4" ? 'selected' : ''}>Car Number + Driver LDAP + Charge %</option>
-      </select>
-    </div>
-    <div style="margin-bottom: 14px;">
-      <label>Template Content Text (Highlight & press Ctrl + B to bold)</label>
-      <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px;">{geo} for Location, {car} for Car #, {ldap} for LDAP, {charge} for Charge %, {date} for Today's Date, {name} for Your Name</div>
-      <div id="m-field-cnt" class="rich-editor rich-editor-area" contenteditable="true" data-placeholder="Enter message template..."></div>
-    </div>
-    <div style="display: flex; gap: 10px; margin-top: 8px;">
-      <button type="button" id="modal-duplicate-btn" style="background-color: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); padding: 8px 14px; border-radius: 6px; cursor: pointer;">📋 Duplicate Message</button>
-      <button type="button" id="modal-delete-btn" style="background-color:#ef4444; color:white; border:none; padding:8px 14px; border-radius:6px; cursor:pointer;">🗑️ Delete Message</button>
-    </div>
-  `;
-
-  // Assign text input values safely via DOM properties (prevents double-quote HTML attribute breakage)
-  const labelInput = document.getElementById('m-field-lbl');
-  const hkKeyInput = document.getElementById('m-field-hkkey');
-  labelInput.value = item.label || '';
-  hkKeyInput.value = currentKey;
-
-  // Helper to re-render the active row's title and status badges in the sidebar
-  const syncActiveSidebarRow = () => {
-    const activeRow = document.querySelector('#custom-msg-list .selected-active');
-    if (activeRow) {
-      renderSidebarRowContent(activeRow, runtimeCollection[activeMsgIndex], activeMsgIndex);
-    }
-  };
-
-  // 1. Button Name listener
-  labelInput.addEventListener('input', (e) => {
-    runtimeCollection[activeMsgIndex].label = e.target.value.trim();
-    syncActiveSidebarRow();
+    runtimeDepots[activeDepotIndex].name = e.target.value.trim();
+    const activeRow = document.querySelector('#custom-depot-list .selected-active');
+    if (activeRow) renderSidebarRowContent(activeRow, runtimeDepots[activeDepotIndex], activeDepotIndex);
   });
 
-  // 2. Category & Misc dropdown listeners
-  const liveFields = { category: 'm-field-category', misc: 'm-field-misc' };
-  Object.keys(liveFields).forEach(key => {
-    document.getElementById(liveFields[key]).addEventListener('change', (e) => {
-      runtimeCollection[activeMsgIndex][key] = e.target.value;
-      if (key === 'category') {
-        syncActiveSidebarRow();
+  [0, 1, 2, 3].forEach(cornerIdx => {
+    const coordInput = document.getElementById(`d-coord-${cornerIdx}`);
+    coordInput.value = coords[cornerIdx] || '';
+    coordInput.addEventListener('input', (e) => {
+      if (!Array.isArray(runtimeDepots[activeDepotIndex].coords)) {
+        runtimeDepots[activeDepotIndex].coords = ['', '', '', ''];
       }
+      runtimeDepots[activeDepotIndex].coords[cornerIdx] = e.target.value.trim();
     });
   });
 
-  // 3. Hotkey listeners & duplicate hotkey conflict check
-  const hkModSelect = document.getElementById('m-field-hkmod');
-  const clearHkBtn = document.getElementById('m-clear-hk-btn');
-  const conflictBanner = document.getElementById('hk-conflict-warning');
-
-  const checkHotkeyConflict = () => {
-    const conflict = findDuplicateHotkeyMessage(
-      runtimeCollection[activeMsgIndex].hkMod,
-      runtimeCollection[activeMsgIndex].hkKey,
-      activeMsgIndex
-    );
-    if (conflict && conflictBanner) {
-      conflictBanner.textContent = `⚠️ Conflict: Already assigned to "${conflict.label}"`;
-      conflictBanner.style.display = 'block';
-    } else if (conflictBanner) {
-      conflictBanner.style.display = 'none';
-    }
-  };
-
-  checkHotkeyConflict();
-
-  hkModSelect.addEventListener('change', (e) => {
-    const mod = e.target.value;
-    runtimeCollection[activeMsgIndex].hkMod = mod;
-    if (mod === 'none') {
-      runtimeCollection[activeMsgIndex].hkKey = '';
-      hkKeyInput.value = '';
-      hkKeyInput.disabled = true;
-    } else {
-      hkKeyInput.disabled = false;
-      hkKeyInput.focus();
-    }
-    checkHotkeyConflict();
-    syncActiveSidebarRow();
-  });
-
-  hkKeyInput.addEventListener('input', (e) => {
-    const cleanKey = e.target.value.trim().toLowerCase();
-    e.target.value = cleanKey;
-    runtimeCollection[activeMsgIndex].hkKey = cleanKey;
-    checkHotkeyConflict();
-    syncActiveSidebarRow();
-  });
-
-  clearHkBtn.addEventListener('click', () => {
-    runtimeCollection[activeMsgIndex].hkMod = 'none';
-    runtimeCollection[activeMsgIndex].hkKey = '';
-    hkModSelect.value = 'none';
-    hkKeyInput.value = '';
-    hkKeyInput.disabled = true;
-    checkHotkeyConflict();
-    syncActiveSidebarRow();
-  });
-
-  // 4. Pin to Popup Favorites toggle listener
-  const pinToggleBtn = document.getElementById('m-toggle-pin');
-  const pinStatusText = document.getElementById('pin-status-text');
-
-  if (pinToggleBtn) {
-    pinStatusText.style.color = item.pinned ? '#10b981' : '#9ca3af';
-    pinToggleBtn.addEventListener('click', () => {
-      const isNowPinned = pinToggleBtn.dataset.state !== '1';
-      pinToggleBtn.dataset.state = isNowPinned ? '1' : '0';
-      pinStatusText.textContent = isNowPinned ? 'Pinned' : 'Not Pinned';
-      pinStatusText.style.color = isNowPinned ? '#10b981' : '#9ca3af';
-      runtimeCollection[activeMsgIndex].pinned = isNowPinned;
-      syncActiveSidebarRow();
-    });
-  }
-
-  // 5. Geographic Panel Step toggle listener
-  const geoToggleBtn = document.getElementById('m-toggle-geo');
-  const switchStatusText = document.getElementById('switch-status-text');
-
-  const updateToggleUI = (state) => {
-    const isEnabled = state === "1";
-    geoToggleBtn.dataset.state = isEnabled ? "1" : "0";
-    switchStatusText.textContent = isEnabled ? "Enabled" : "Skipped";
-    switchStatusText.style.color = isEnabled ? "#10b981" : "#9ca3af";
-  };
-
-  if (geoToggleBtn) {
-    updateToggleUI(item.geo_on);
-    geoToggleBtn.addEventListener('click', () => {
-      const newState = geoToggleBtn.dataset.state === "1" ? "0" : "1";
-      updateToggleUI(newState);
-      runtimeCollection[activeMsgIndex].geo_on = newState;
-    });
-  }
-
-  // 6. Visual Rich-Text Editor for Template Content
-  const msgEditor = document.getElementById('m-field-cnt');
-  msgEditor.innerHTML = (item.content || '').replace(/\n/g, '<br>');
-  setupRichEditor(msgEditor, (updatedHtml) => {
-    runtimeCollection[activeMsgIndex].content = updatedHtml;
-  }, false);
-
-  // 7. Duplicate & Delete action buttons
-  document.getElementById('modal-duplicate-btn').addEventListener('click', () => {
-    const original = runtimeCollection[activeMsgIndex];
-    const cloned = {
-      ...original,
-      label: `${original.label} (Copy)`,
-      hkMod: 'none',
-      hkKey: ''
-    };
-    runtimeCollection.splice(activeMsgIndex + 1, 0, cloned);
-    activeMsgIndex = activeMsgIndex + 1;
-    populateMsgList();
-    refreshMsgForm();
-  });
-
-  document.getElementById('modal-delete-btn').addEventListener('click', () => {
-    runtimeCollection.splice(activeMsgIndex, 1);
-    activeMsgIndex = Math.max(0, activeMsgIndex - 1);
-    populateMsgList();
-    refreshMsgForm();
+  document.getElementById('modal-depot-delete-btn').addEventListener('click', () => {
+    runtimeDepots.splice(activeDepotIndex, 1);
+    activeDepotIndex = Math.max(0, activeDepotIndex - 1);
+    populateDepotList();
+    refreshDepotForm();
   });
 }
 
-// --------------------------------------------------------
-// LOCATIONS HUB
-// --------------------------------------------------------
-function populateLocList() {
-  buildListDOM('custom-loc-list', runtimeLocations, activeLocIndex, 'customLocations', (idx) => {
-    activeLocIndex = idx;
-    populateLocList();
-    refreshLocForm();
-  }, () => {
-    populateLocList();
-    refreshLocForm();
-  });
-}
-
-function refreshLocForm() {
-  const container = document.getElementById('modal-loc-editor-fields');
-  if (!container) return;
-  if (runtimeLocations.length === 0) {
-    container.innerHTML = `<div style="font-size:12px; color:#9ca3af; text-align:center; padding:20px;">No locations found.</div>`;
-    return;
-  }
-  container.innerHTML = `
-    <div style="margin-bottom: 12px;">
-      <label>Location Label Name</label>
-      <input type="text" id="l-field-lbl">
-    </div>
-    <div style="margin-bottom: 14px;">
-      <label>Macro Replacement Value (Press Ctrl + B to bold)</label>
-      <div id="l-field-cnt" class="rich-editor rich-editor-single" contenteditable="true" data-placeholder="e.g. 🍑 ATL AVOS- "></div>
-    </div>
-    <button type="button" id="modal-loc-delete-btn" style="background-color:#ef4444; color:white; border:none; padding:8px 14px; border-radius:6px; cursor:pointer;">🗑️ Delete Location</button>
-  `;
-
-  const locInput = document.getElementById('l-field-lbl');
-  locInput.value = runtimeLocations[activeLocIndex].label || '';
-
-  locInput.addEventListener('input', (e) => {
-    const newName = e.target.value.trim();
-    runtimeLocations[activeLocIndex].label = newName;
-    const activeRow = document.querySelector('#custom-loc-list .selected-active');
-    if (activeRow) renderSidebarRowContent(activeRow, runtimeLocations[activeLocIndex], activeLocIndex);
-  });
-
-  const locEditor = document.getElementById('l-field-cnt');
-  locEditor.innerHTML = runtimeLocations[activeLocIndex].content || '';
-  setupRichEditor(locEditor, (updatedHtml) => {
-    runtimeLocations[activeLocIndex].content = updatedHtml;
-  }, true);
-
-  document.getElementById('modal-loc-delete-btn').addEventListener('click', () => {
-    runtimeLocations.splice(activeLocIndex, 1);
-    activeLocIndex = Math.max(0, activeLocIndex - 1);
-    populateLocList();
-    refreshLocForm();
-  });
-}
-
-// ==========================================================================
-// OPTIMIZED BACKUP & RESTORE PROCESSORS (settings.js)
-// ==========================================================================
 function triggerJSONDataExport() {
   const payload = {
     categories: runtimeCategories,
     messages: runtimeCollection,
-    locations: runtimeLocations
+    locations: runtimeLocations,
+    depots: runtimeDepots
   };
 
   const dataBlob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -769,18 +562,24 @@ function processJSONDataUpload(event) {
         if (Array.isArray(parsedData.locations)) {
           runtimeLocations = parsedData.locations;
         }
+        if (Array.isArray(parsedData.depots)) {
+          runtimeDepots = parsedData.depots;
+        }
 
         localStorage.setItem('customCategories', JSON.stringify(runtimeCategories));
         localStorage.setItem('customMessages', JSON.stringify(runtimeCollection));
         localStorage.setItem('customLocations', JSON.stringify(runtimeLocations));
+        localStorage.setItem('customDepots', JSON.stringify(runtimeDepots));
 
         activeCatIndex = 0;
         activeMsgIndex = 0;
         activeLocIndex = 0;
+        activeDepotIndex = 0;
 
         populateCatList();
         populateMsgList();
         populateLocList();
+        populateDepotList();
         refreshMsgForm();
 
         alert('📦 System database package updated and parsed successfully!');
@@ -804,12 +603,11 @@ function processJSONDataMerge(event) {
     try {
       const parsedData = JSON.parse(e.target.result);
 
-      if (!parsedData || (!Array.isArray(parsedData.messages) && !Array.isArray(parsedData.categories) && !Array.isArray(parsedData.locations))) {
-        alert('Invalid schema structure. JSON must contain "categories", "messages", or "locations" arrays.');
+      if (!parsedData || (!Array.isArray(parsedData.messages) && !Array.isArray(parsedData.categories) && !Array.isArray(parsedData.locations) && !Array.isArray(parsedData.depots))) {
+        alert('Invalid schema structure. JSON must contain "categories", "messages", "locations", or "depots" arrays.');
         return;
       }
 
-      // 1. Pre-scan for any duplicate labels/IDs across categories, messages, and locations
       let duplicateCount = 0;
 
       if (Array.isArray(parsedData.categories)) {
@@ -839,7 +637,15 @@ function processJSONDataMerge(event) {
         });
       }
 
-      // 2. Ask the user how to handle duplicates if any were detected
+      if (Array.isArray(parsedData.depots)) {
+        parsedData.depots.forEach(incomingDepot => {
+          const exists = runtimeDepots.some(
+            d => d.name && incomingDepot.name && d.name.toLowerCase() === incomingDepot.name.toLowerCase()
+          );
+          if (exists) duplicateCount++;
+        });
+      }
+
       let overwriteDuplicates = false;
       if (duplicateCount > 0) {
         overwriteDuplicates = confirm(
@@ -849,11 +655,10 @@ function processJSONDataMerge(event) {
         );
       }
 
-      let addedCount = { cats: 0, msgs: 0, locs: 0 };
-      let updatedCount = { cats: 0, msgs: 0, locs: 0 };
+      let addedCount = { cats: 0, msgs: 0, locs: 0, depots: 0 };
+      let updatedCount = { cats: 0, msgs: 0, locs: 0, depots: 0 };
       let skippedCount = 0;
 
-      // 3. Merge Categories
       if (Array.isArray(parsedData.categories)) {
         parsedData.categories.forEach(incomingCat => {
           const existingIdx = runtimeCategories.findIndex(
@@ -873,7 +678,6 @@ function processJSONDataMerge(event) {
         });
       }
 
-      // 4. Merge Messages
       if (Array.isArray(parsedData.messages)) {
         parsedData.messages.forEach(incomingMsg => {
           const existingIdx = runtimeCollection.findIndex(
@@ -893,7 +697,6 @@ function processJSONDataMerge(event) {
         });
       }
 
-      // 5. Merge Locations
       if (Array.isArray(parsedData.locations)) {
         parsedData.locations.forEach(incomingLoc => {
           const existingIdx = runtimeLocations.findIndex(
@@ -913,23 +716,43 @@ function processJSONDataMerge(event) {
         });
       }
 
-      // Persist merged data to localStorage
+      if (Array.isArray(parsedData.depots)) {
+        parsedData.depots.forEach(incomingDepot => {
+          const existingIdx = runtimeDepots.findIndex(
+            d => d.name && incomingDepot.name && d.name.toLowerCase() === incomingDepot.name.toLowerCase()
+          );
+          if (existingIdx !== -1) {
+            if (overwriteDuplicates) {
+              runtimeDepots[existingIdx] = { ...runtimeDepots[existingIdx], ...incomingDepot };
+              updatedCount.depots++;
+            } else {
+              skippedCount++;
+            }
+          } else {
+            runtimeDepots.push(incomingDepot);
+            addedCount.depots++;
+          }
+        });
+      }
+
       localStorage.setItem('customCategories', JSON.stringify(runtimeCategories));
       localStorage.setItem('customMessages', JSON.stringify(runtimeCollection));
       localStorage.setItem('customLocations', JSON.stringify(runtimeLocations));
+      localStorage.setItem('customDepots', JSON.stringify(runtimeDepots));
 
-      // Refresh UI lists & active forms
       populateCatList();
       populateMsgList();
       populateLocList();
+      populateDepotList();
       refreshCatForm();
       refreshMsgForm();
       refreshLocForm();
+      refreshDepotForm();
 
       alert(
         `🔀 Merge complete!\n` +
-        `• Added: ${addedCount.cats} categories, ${addedCount.msgs} messages, ${addedCount.locs} locations\n` +
-        `• Updated: ${updatedCount.cats} categories, ${updatedCount.msgs} messages, ${updatedCount.locs} locations\n` +
+        `• Added: ${addedCount.cats} categories, ${addedCount.msgs} messages, ${addedCount.locs} locations, ${addedCount.depots} depots\n` +
+        `• Updated: ${updatedCount.cats} categories, ${updatedCount.msgs} messages, ${updatedCount.locs} locations, ${updatedCount.depots} depots\n` +
         `• Skipped: ${skippedCount} duplicate(s)`
       );
     } catch (err) {
@@ -942,9 +765,6 @@ function processJSONDataMerge(event) {
   reader.readAsText(file);
 }
 
-// --------------------------------------------------------
-// PROCESSORS & LIFECYCLE
-// --------------------------------------------------------
 document.addEventListener('DOMContentLoaded', () => {
   const hardcodedDefaults = [
     { id: "cat-onr", label: "ONR" },
@@ -959,115 +779,115 @@ document.addEventListener('DOMContentLoaded', () => {
 
   runtimeCollection = localStorage.getItem('customMessages') ? JSON.parse(localStorage.getItem('customMessages')) : [...messages];
   runtimeLocations = localStorage.getItem('customLocations') ? JSON.parse(localStorage.getItem('customLocations')) : [...locations];
+  runtimeDepots = localStorage.getItem('customDepots') ? JSON.parse(localStorage.getItem('customDepots')) : JSON.parse(JSON.stringify(depots));
 
   const tabs = {
     cats: { btn: document.getElementById('tab-btn-cats'), panel: document.getElementById('settings-panel-cats'), form: 'modal-cat-editor-fields', init: () => { populateCatList(); refreshCatForm(); } },
-    msgs: { btn: document.getElementById('tab-btn-msgs'), panel: document.getElementById('settings-panel-msgs'), form: 'modal-editor-fields', init: () => { populateMsgList(); refreshMsgForm(); } },
-    locs: { btn: document.getElementById('tab-btn-locs'), panel: document.getElementById('settings-panel-locs'), form: 'modal-loc-editor-fields', init: () => { populateLocList(); refreshLocForm(); } }
-  };
 
-  Object.keys(tabs).forEach(key => {
-    const current = tabs[key];
-    if (!current.btn) return;
-    current.btn.addEventListener('click', () => {
-      Object.keys(tabs).forEach(k => {
-        tabs[k].btn.style.background = 'transparent'; tabs[k].btn.style.color = '#9ca3af';
-        tabs[k].panel.style.display = 'none';
-        const form = document.getElementById(tabs[k].form);
-        if (form) form.style.display = 'none';
-      });
-      current.btn.style.background = '#4f46e5'; current.btn.style.color = 'white';
-      current.panel.style.display = 'flex';
-      const formActive = document.getElementById(current.form);
-      if (formActive) formActive.style.display = 'block';
-      current.init();
-    });
-  });
-
-  const picker = document.getElementById('hidden-file-picker');
-  const mergePicker = document.getElementById('hidden-merge-picker');
-  const exportBtn = document.getElementById('export-json-btn');
-  const importBtn = document.getElementById('import-json-btn');
-  const mergeBtn = document.getElementById('merge-json-btn');
-
-  if (exportBtn) exportBtn.addEventListener('click', triggerJSONDataExport);
-  if (importBtn && picker) {
-    importBtn.addEventListener('click', () => picker.click());
-    picker.addEventListener('change', processJSONDataUpload);
-  }
-  if (mergeBtn && mergePicker) {
-    mergeBtn.addEventListener('click', () => mergePicker.click());
-    mergePicker.addEventListener('change', processJSONDataMerge);
-  }
-
-
-  document.getElementById('modal-cat-create-btn').addEventListener('click', () => {
-    runtimeCategories.push({ id: 'cat-' + Date.now(), label: 'New Category' });
-    activeCatIndex = runtimeCategories.length - 1;
-    populateCatList(); refreshCatForm();
-  });
-
-  document.getElementById('modal-create-btn').addEventListener('click', () => {
-    runtimeCollection.push({
-      label: 'New Template',
-      category: 'cat-mc',
-      misc: '0',
-      geo_on: '0',
-      content: '',
-      hkMod: 'none',
-      hkKey: ''
-    });
-    activeMsgIndex = runtimeCollection.length - 1;
-    populateMsgList(); refreshMsgForm();
-  });
-
-  document.getElementById('modal-loc-create-btn').addEventListener('click', () => {
-    runtimeLocations.push({ label: 'New Location', content: '' });
-    activeLocIndex = runtimeLocations.length - 1;
-    populateLocList(); refreshLocForm();
-  });
-
-  document.getElementById('modal-save-btn').addEventListener('click', () => {
-    localStorage.setItem('customCategories', JSON.stringify(runtimeCategories));
-    localStorage.setItem('customMessages', JSON.stringify(runtimeCollection));
-    localStorage.setItem('customLocations', JSON.stringify(runtimeLocations));
-    window.close();
-  });
-
-  const resetDefaultsBtn = document.getElementById('reset-defaults-btn');
-  if (resetDefaultsBtn) {
-    resetDefaultsBtn.addEventListener('click', () => {
-      const confirmed = confirm(
-        'Reset all categories, messages, and locations back to the built-in defaults?\n\n' +
-        'Any custom templates or edits that have not been exported will be lost.'
-      );
-      if (!confirmed) return;
-
-      localStorage.removeItem('customCategories');
-      localStorage.removeItem('customMessages');
-      localStorage.removeItem('customLocations');
-
-      runtimeCategories = [...hardcodedDefaults];
-      runtimeCollection = JSON.parse(JSON.stringify(messages));
-      runtimeLocations = JSON.parse(JSON.stringify(locations));
-
-      activeCatIndex = 0;
-      activeMsgIndex = 0;
-      activeLocIndex = 0;
-
-      populateCatList();
-      populateMsgList();
-      populateLocList();
-      refreshCatForm();
-      refreshMsgForm();
-      refreshLocForm();
-
-      alert('✅ Restored to factory defaults!');
-    });
-  }
-
-
-  document.getElementById('modal-cancel-btn').addEventListener('click', () => window.close());
-
-  populateMsgList(); refreshMsgForm();
+      msgs: { btn: document.getElementById('tab-btn-msgs'), panel: document.getElementById('settings-panel-msgs'), form: 'modal-editor-fields', init: () => { populateMsgList(); refreshMsgForm(); } },
+locs: { btn: document.getElementById('tab-btn-locs'), panel: document.getElementById('settings-panel-locs'), form: 'modal-loc-editor-fields', init: () => { populateLocList(); refreshLocForm(); } },
+depots: { btn: document.getElementById('tab-btn-depots'), panel: document.getElementById('settings-panel-depots'), form: 'modal-depot-editor-fields', init: () => { populateDepotList(); refreshDepotForm(); } }
+};
+Object.keys(tabs).forEach(key => {
+const current = tabs[key];
+if (!current.btn) return;
+current.btn.addEventListener('click', () => {
+Object.keys(tabs).forEach(k => {
+tabs[k].btn.style.background = 'transparent'; tabs[k].btn.style.color = '#9ca3af';
+tabs[k].panel.style.display = 'none';
+const form = document.getElementById(tabs[k].form);
+if (form) form.style.display = 'none';
+});
+current.btn.style.background = '#4f46e5'; current.btn.style.color = 'white';
+current.panel.style.display = 'flex';
+const formActive = document.getElementById(current.form);
+if (formActive) formActive.style.display = 'block';
+current.init();
+});
+});
+const picker = document.getElementById('hidden-file-picker');
+const mergePicker = document.getElementById('hidden-merge-picker');
+const exportBtn = document.getElementById('export-json-btn');
+const importBtn = document.getElementById('import-json-btn');
+const mergeBtn = document.getElementById('merge-json-btn');
+if (exportBtn) exportBtn.addEventListener('click', triggerJSONDataExport);
+if (importBtn && picker) {
+importBtn.addEventListener('click', () => picker.click());
+picker.addEventListener('change', processJSONDataUpload);
+}
+if (mergeBtn && mergePicker) {
+mergeBtn.addEventListener('click', () => mergePicker.click());
+mergePicker.addEventListener('change', processJSONDataMerge);
+}
+document.getElementById('modal-cat-create-btn').addEventListener('click', () => {
+runtimeCategories.push({ id: 'cat-' + Date.now(), label: 'New Category' });
+activeCatIndex = runtimeCategories.length - 1;
+populateCatList(); refreshCatForm();
+});
+document.getElementById('modal-create-btn').addEventListener('click', () => {
+runtimeCollection.push({
+label: 'New Template',
+category: 'cat-mc',
+misc: '0',
+geo_on: '0',
+content: '',
+hkMod: 'none',
+hkKey: ''
+});
+activeMsgIndex = runtimeCollection.length - 1;
+populateMsgList(); refreshMsgForm();
+});
+document.getElementById('modal-loc-create-btn').addEventListener('click', () => {
+runtimeLocations.push({ label: 'New Location', content: '' });
+activeLocIndex = runtimeLocations.length - 1;
+populateLocList(); refreshLocForm();
+});
+const addDepotBtn = document.getElementById('modal-depot-create-btn');
+if (addDepotBtn) {
+addDepotBtn.addEventListener('click', () => {
+runtimeDepots.push({ name: 'New Depot', coords: ['', '', '', ''] });
+activeDepotIndex = runtimeDepots.length - 1;
+populateDepotList(); refreshDepotForm();
+});
+}
+document.getElementById('modal-save-btn').addEventListener('click', () => {
+localStorage.setItem('customCategories', JSON.stringify(runtimeCategories));
+localStorage.setItem('customMessages', JSON.stringify(runtimeCollection));
+localStorage.setItem('customLocations', JSON.stringify(runtimeLocations));
+localStorage.setItem('customDepots', JSON.stringify(runtimeDepots));
+window.close();
+});
+const resetDefaultsBtn = document.getElementById('reset-defaults-btn');
+if (resetDefaultsBtn) {
+resetDefaultsBtn.addEventListener('click', () => {
+const confirmed = confirm(
+'Reset all categories, messages, locations, and depots back to the built-in defaults?\n\n' +
+'Any custom templates or edits that have not been exported will be lost.'
+);
+if (!confirmed) return;
+localStorage.removeItem('customCategories');
+localStorage.removeItem('customMessages');
+localStorage.removeItem('customLocations');
+localStorage.removeItem('customDepots');
+runtimeCategories = [...hardcodedDefaults];
+runtimeCollection = JSON.parse(JSON.stringify(messages));
+runtimeLocations = JSON.parse(JSON.stringify(locations));
+runtimeDepots = JSON.parse(JSON.stringify(depots));
+activeCatIndex = 0;
+activeMsgIndex = 0;
+activeLocIndex = 0;
+activeDepotIndex = 0;
+populateCatList();
+populateMsgList();
+populateLocList();
+populateDepotList();
+refreshCatForm();
+refreshMsgForm();
+refreshLocForm();
+refreshDepotForm();
+alert('✅ Restored to factory defaults!');
+});
+}
+document.getElementById('modal-cancel-btn').addEventListener('click', () => window.close());
+populateMsgList(); refreshMsgForm();
 });
