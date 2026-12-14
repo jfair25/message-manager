@@ -1,7 +1,4 @@
-import { categories, locations, messages, retreiveGlobalMsg } from './messages.js';
-
-// Global state navigation routers
-let currentActiveViewimport { categories, locations, messages, depots, retreiveGlobalMsg } from './messages.js';
+import { categories, locations, messages, depots, retreiveGlobalMsg } from './messages.js';
 
 let currentActiveView = 'categories';
 let selectedCategory = '';
@@ -598,110 +595,24 @@ function autoExtractClipboardData() {
       const percentMatch = text.match(/(\d{1,3})%/);
       const locMatch = text.match(/Fleet\b\s*[:\-]?\s*([^_\r\n]+)_/i);
 
-      d = driverMatch && driverMatch.at(1) ? );
-    fragment.appendChild(button);
-  });
-  DOM.geoContainer.appendChild(fragment);
-}
-
-function miscellaneous(geoAutoSkipped = false) {
-  const geo_on = localStorage.getItem("globalGeo_on");
-  currentActiveView = (geo_on == 1) ? 'misc' : 'misc_skipped_geos';
-
-  if (DOM.inputs.ldap) DOM.inputs.ldap.setAttribute('hidden', 'true');
-  if (DOM.inputs.car) DOM.inputs.car.setAttribute('hidden', 'true');
-  if (DOM.inputs.charge) DOM.inputs.charge.setAttribute('hidden', 'true');
-
-  const misc = parseInt(localStorage.getItem("globalMisc"), 10) || 0;
-
-  if (misc === 1 || misc === 2 || misc === 3 || misc === 4) {
-    if (DOM.inputs.car) DOM.inputs.car.removeAttribute('hidden');
-  }
-  if (misc === 2 || misc === 4) {
-    if (DOM.inputs.charge) DOM.inputs.charge.removeAttribute('hidden');
-  }
-  if (misc === 3 || misc === 4) {
-    if (DOM.inputs.ldap) DOM.inputs.ldap.removeAttribute('hidden');
-  }
-
-  ['ldap', 'car', 'charge'].forEach(fieldId => {
-    const wrapper = DOM.inputs[fieldId];
-    if (!wrapper) return;
-    const inputElement = wrapper.querySelector('input');
-    const storageKey = `global${fieldId.charAt(0).toUpperCase() + fieldId.slice(1)}`;
-
-    if (inputElement) {
-      inputElement.value = localStorage.getItem(storageKey) || '';
-      if (!inputElement.dataset.hasListener) {
-        inputElement.addEventListener('input', (e) => localStorage.setItem(storageKey, e.target.value));
-        inputElement.dataset.hasListener = 'true';
-      }
-    }
-  });
-
-  if (DOM.miscFields) DOM.miscFields.removeAttribute('hidden');
-}
-
-function resolveLocationMacro(rawLoc) {
-  if (!rawLoc) return '';
-  const cleanLoc = rawLoc.trim().toLowerCase();
-
-  const savedLocs = localStorage.getItem('customLocations');
-  const activeLocations = savedLocs ? JSON.parse(savedLocs) : locations;
-
-  const matchedLoc = activeLocations.find(loc =>
-    (loc.label && loc.label.toLowerCase() === cleanLoc) ||
-    (loc.className && loc.className.toLowerCase() === cleanLoc)
-  );
-
-  return matchedLoc ? matchedLoc.content : `${rawLoc.trim()} `;
-}
-
-function autoExtractClipboardData() {
-  try {
-    const scraper = document.createElement('textarea');
-    scraper.style.position = 'fixed';
-    scraper.style.opacity = '0';
-    document.body.appendChild(scraper);
-
-    scraper.focus();
-    const pasteSuccess = document.execCommand('paste');
-    const text = scraper.value ? scraper.value.trim() : '';
-
-    document.body.removeChild(scraper);
-
-    if (!pasteSuccess || !text) return;
-
-    let d = '';
-    let c = '';
-    let p = '';
-    let l = '';
-    let m = '';
-
-    if (text.includes('|')) {
-      const parts = text.split('|');
-      d = parts.at(0) ? parts.at(0).trim() : '';
-      c = parts.at(1) ? parts.at(1).trim() : '';
-      p = parts.at(2) ? parts.at(2).trim() : '';
-      l = parts.at(3) ? parts.at(3).trim() : '';
-      m = parts.at(4) ? parts.at(4).replace(/_/g, ' ').trim() : '';
-    } else {
-      const driverMatch = text.match(/Drivers\b\s*[:\-]?\s*([\w\d]+(?:\s*[\/\-]\s*[\w\d]+)*)/i);
-      const carMatch = text.match(/Car\s+(\d+)/i);
-      const percentMatch = text.match(/(\d{1,3})%/);
-      const locMatch = text.match(/Fleet\b\s*[:\-]?\s*([^_\r\n]+)_/i);
-
       d = driverMatch && driverMatch.at(1) ? driverMatch.at(1).trim() : '';
       c = carMatch && carMatch.at(1) ? carMatch.at(1).trim() : '';
       p = percentMatch && percentMatch.at(1) ? percentMatch.at(1).trim() : '';
       l = locMatch && locMatch.at(1) ? locMatch.at(1).trim() : '';
     }
 
-    if (/^[\s\-\/]+$/.test(d)) {
-      d = '';
+    if (/^[\s\-\/]+$/.test(d)) d = '';
+
+    const depotStatus = checkDepotLocation(coords || text);
+    localStorage.setItem('globalDepot', depotStatus);
+    updateDepotDisplay();
+
+    const mtvDepots = ['rails depot', 'seaport depot', '700 1st ave. depot'];
+    if (mtvDepots.includes(depotStatus.toLowerCase())) {
+      l = 'Mountain View';
     }
 
-    // Map clipboard alert aliases to exact regular template button labels
+
     const alertAliases = {
       'liberty charge too high': 'Charge Too High',
       'parked in production mission': 'Parked in Production',
@@ -712,7 +623,6 @@ function autoExtractClipboardData() {
       m = alertAliases[m.toLowerCase()];
     }
 
-    // If a driver IS present, switch these regular alerts to their Ping templates
     const driverPingMap = {
       'parked in production': 'Parked in Production Ping',
       'very long break': 'Very Long Break Ping',
@@ -729,8 +639,9 @@ function autoExtractClipboardData() {
     Object.keys(inputsMap).forEach(key => {
       const val = inputsMap[key];
       if (val) {
-        if (DOM.inputs[key]) {
-          const field = DOM.inputs[key].querySelector('input');
+        const wrapper = getEl(key);
+        if (wrapper) {
+          const field = wrapper.querySelector('input');
           if (field) field.value = val;
         }
         localStorage.setItem(storageKeys[key], val);
@@ -747,11 +658,12 @@ function autoExtractClipboardData() {
     } else {
       localStorage.removeItem('globalAutoTemplate');
     }
-
   } catch (err) {
     console.warn('Silent auto-extraction omitted or blocked by host permissions:', err);
   }
 }
+
+
 
 async function copyRichContent(rawHtmlMsg, plainTextMsg) {
   try {
@@ -765,7 +677,6 @@ async function copyRichContent(rawHtmlMsg, plainTextMsg) {
       })
     ]);
   } catch (err) {
-    // Fallback for auto-triggered copies when Clipboard API rejects lack of click gesture
     const listener = (e) => {
       e.preventDefault();
       if (e.clipboardData) {
@@ -790,7 +701,7 @@ async function copyRichContent(rawHtmlMsg, plainTextMsg) {
 async function performCopy(isAutoCopy = false) {
   try {
     ['ldap', 'car', 'charge'].forEach(fieldId => {
-      const inputEl = DOM.inputs[fieldId]?.querySelector('input');
+      const inputEl = getEl(fieldId)?.querySelector('input');
       const storageKey = `global${fieldId.charAt(0).toUpperCase() + fieldId.slice(1)}`;
       if (inputEl && inputEl.value.trim() !== '') {
         localStorage.setItem(storageKey, inputEl.value.trim());
@@ -798,48 +709,73 @@ async function performCopy(isAutoCopy = false) {
     });
 
     await retreiveGlobalMsg();
-    const rawHtmlMsg = localStorage.getItem("globalMsg") || '';
+    const rawHtmlMsg = localStorage.getItem('globalMsg') || '';
 
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = rawHtmlMsg;
     const plainTextMsg = tempDiv.textContent || tempDiv.innerText || '';
 
-    await copyRichContent(rawHtmlMsg, plainTextMsg);
-
-    if (DOM.successMsg) {
-      DOM.successMsg.removeAttribute('hidden');
-      DOM.successMsg.textContent = 'Copied!';
+    if (plainTextMsg.trim() !== '') {
+      await copyRichContent(rawHtmlMsg, plainTextMsg);
     }
 
-    // Always clear temporary localStorage keys on both manual and auto-copy
-    const keysToClean = ['globalLabel', 'globalMisc', 'globalGeo_on', 'globalGeo', 'globalLdap', 'globalCar', 'globalCharge', 'globalMsg'];
-    keysToClean.forEach(k => localStorage.removeItem(k));
+    const successMsg = getEl('message');
+    if (successMsg) {
+      successMsg.removeAttribute('hidden');
+      successMsg.textContent = 'Copied!';
+    }
 
-    // Only clear visible input boxes on manual copy; keep them displayed on auto-copy
+const keysToClean = ['globalLabel', 'globalMisc', 'globalGeo_on', 'globalGeo', 'globalLdap', 'globalCar', 'globalCharge', 'globalMsg'];
+    keysToClean.forEach(k => localStorage.removeItem(k));
+    updateDepotDisplay();
+
     if (!isAutoCopy) {
-      Object.keys(DOM.inputs).forEach(key => {
-        if (DOM.inputs[key]) {
-          const el = DOM.inputs[key].querySelector('input');
+      ['ldap', 'car', 'charge'].forEach(key => {
+        const wrapper = getEl(key);
+        if (wrapper) {
+          const el = wrapper.querySelector('input');
           if (el) el.value = '';
         }
       });
     }
 
     setTimeout(() => {
-      if (DOM.successMsg) DOM.successMsg.setAttribute('hidden', 'true');
+      if (successMsg) successMsg.setAttribute('hidden', 'true');
     }, 2500);
-
   } catch (err) {
     console.error('Copy metrics compilation loop interrupted:', err);
   }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  ensureSearchElements();
+  updateDepotDisplay();
+
   const backBtn = document.querySelector('.backBtn');
-  const menuDotsBtn = document.getElementById('menu-dots-btn');
-  const copyBtn = document.getElementById('copyBtn');
+  const menuDotsBtn = getEl('menu-dots-btn');
+  const copyBtn = getEl('copyBtn');
+  const searchInput = getEl('template-search');
 
   autoExtractClipboardData();
+
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      filterTemplates(e.target.value);
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const firstResult = getEl('search-results')?.querySelector('button');
+        if (firstResult) {
+          e.preventDefault();
+          firstResult.click();
+        }
+      } else if (e.key === 'Escape' && searchInput.value !== '') {
+        e.preventDefault();
+        filterTemplates('');
+      }
+    });
+  }
 
   if (copyBtn) {
     copyBtn.addEventListener('click', () => performCopy(false));
@@ -848,31 +784,48 @@ document.addEventListener('DOMContentLoaded', () => {
   if (menuDotsBtn) {
     menuDotsBtn.addEventListener('click', () => {
       chrome.windows.create({
-        url: chrome.runtime.getURL("settings.html"),
-        type: "popup", width: 920, height: 650, focused: true
+        url: chrome.runtime.getURL('settings.html'),
+        type: 'popup', width: 920, height: 650, focused: true
       });
     });
   }
 
   if (backBtn) {
     backBtn.addEventListener('click', () => {
+      const activeSearch = searchInput ? searchInput.value.trim() : '';
+
       if (currentActiveView === 'msgs') {
         populateCategories();
       } else if (currentActiveView === 'geos') {
-        if (DOM.geoContainer) DOM.geoContainer.setAttribute('hidden', 'true');
-        populateMsgsFiltered();
+        const geoContainer = getEl('geo-buttons');
+        if (geoContainer) geoContainer.setAttribute('hidden', 'true');
+        if (activeSearch) {
+          const searchContainer = getEl('search-container');
+          if (searchContainer) searchContainer.removeAttribute('hidden');
+          filterTemplates(activeSearch);
+        } else {
+          populateMsgsFiltered();
+        }
       } else if (currentActiveView === 'misc') {
-        if (DOM.miscFields) DOM.miscFields.setAttribute('hidden', 'true');
+        const miscFields = getEl('misc-fields');
+        if (miscFields) miscFields.setAttribute('hidden', 'true');
         populateGeos();
       } else if (currentActiveView === 'misc_skipped_geos') {
-        if (DOM.miscFields) DOM.miscFields.setAttribute('hidden', 'true');
-        populateMsgsFiltered();
+        const miscFields = getEl('misc-fields');
+        if (miscFields) miscFields.setAttribute('hidden', 'true');
+        if (activeSearch) {
+          const searchContainer = getEl('search-container');
+          if (searchContainer) searchContainer.removeAttribute('hidden');
+          filterTemplates(activeSearch);
+        } else {
+          populateMsgsFiltered();
+        }
       }
     });
   }
 
   ['ldap', 'car', 'charge'].forEach(fieldId => {
-    const inputEl = DOM.inputs[fieldId]?.querySelector('input');
+    const inputEl = getEl(fieldId)?.querySelector('input');
     if (inputEl) {
       inputEl.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
@@ -913,11 +866,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Auto-select & auto-copy if Car, Location, and Message are in clipboard
   const autoTemplateLabel = localStorage.getItem('globalAutoTemplate');
   const hasCar = Boolean(localStorage.getItem('globalCar'));
   const hasGeo = Boolean(localStorage.getItem('globalGeo'));
-
   if (autoTemplateLabel) {
     localStorage.removeItem('globalAutoTemplate');
     const savedData = localStorage.getItem('customMessages');
@@ -925,7 +876,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const matchedTemplate = activeMessages.find(
       msg => msg.label.toLowerCase() === autoTemplateLabel.toLowerCase()
     );
-
     if (matchedTemplate) {
       const canAutoCopy = hasCar && (hasGeo || matchedTemplate.geo_on == 0);
       selectMessageTemplate(matchedTemplate, canAutoCopy);
