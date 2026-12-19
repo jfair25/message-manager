@@ -1,90 +1,88 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8">
   <title>Message Manager Settings</title>
-  <!-- Links to the custom CSS layout variables -->
-  <link rel="stylesheet" href="settings.css" />
+  <link rel="stylesheet" href="settings.css">
+  <style>
+    .tab-container {
+      grid-template-columns: repeat(4, 1fr) !important;
+    }
+  </style>
 </head>
-
 <body>
   <div class="dashboard-layout">
-    <!-- ========================================== -->
-    <!-- LEFT SIDEBAR CONTROL CORES                 -->
-    <!-- ========================================== -->
+    <!-- Left Column Sidebar -->
     <aside class="dashboard-sidebar">
       <div class="brand-header">
         <h2>Message Manager</h2>
-        <span class="sub-heading">Configuration Console</span>
+        <div class="sub-heading">Configuration Console</div>
       </div>
 
-      <!-- Panel View Selection Navigation Tabs -->
+      <!-- Navigation Tabs -->
       <div class="tab-container">
         <button type="button" id="tab-btn-cats">📁 Categories</button>
-        <button type="button" id="tab-btn-msgs">✉ Messages</button>
+        <button type="button" id="tab-btn-msgs" style="background: #4f46e5; color: white;">✉ Messages</button>
         <button type="button" id="tab-btn-locs">📍 Locations</button>
+        <button type="button" id="tab-btn-depots">🏭 Depots</button>
       </div>
 
-      <!-- Categories Selection Wrapper -->
-      <div id="settings-panel-cats" class="panel-view-wrapper" style="display: none">
+      <!-- Categories Sidebar List -->
+      <div id="settings-panel-cats" class="panel-view-wrapper" style="display: none;">
         <div class="section-header">
-          <label>Categories Grid</label>
-          <button type="button" id="modal-cat-create-btn">➕ Add</button>
+          <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary);">Categories Grid</span>
+          <button type="button" id="modal-cat-create-btn" style="height: 24px; padding: 0 8px; font-size: 11px; background: var(--bg-card); border: 1px solid var(--border-color); color: white;">➕ Add</button>
         </div>
-        <!-- Custom list block supporting native drag re-ordering -->
         <div id="custom-cat-list" class="custom-drag-list"></div>
       </div>
 
-      <!-- Message Templates Selection Wrapper -->
-      <div id="settings-panel-msgs" class="panel-view-wrapper" style="display: flex">
+      <!-- Messages Sidebar List -->
+      <div id="settings-panel-msgs" class="panel-view-wrapper" style="display: flex;">
         <div class="section-header">
-          <label>Message Cards</label>
+          <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary);">Message Cards</span>
           <button type="button" id="modal-create-btn">➕ Add</button>
         </div>
-        <!-- Custom list block supporting native drag re-ordering -->
         <div id="custom-msg-list" class="custom-drag-list"></div>
       </div>
 
-      <!-- Locations Selection Wrapper -->
-      <div id="settings-panel-locs" class="panel-view-wrapper" style="display: none">
+      <!-- Locations Sidebar List -->
+      <div id="settings-panel-locs" class="panel-view-wrapper" style="display: none;">
         <div class="section-header">
-          <label>Locations Map</label>
+          <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary);">Locations Map</span>
           <button type="button" id="modal-loc-create-btn">➕ Add</button>
         </div>
-        <!-- Custom list block supporting native drag re-ordering -->
         <div id="custom-loc-list" class="custom-drag-list"></div>
       </div>
 
-      <!-- Backup & Restore Operations Group -->
+      <!-- Depots Sidebar List -->
+      <div id="settings-panel-depots" class="panel-view-wrapper" style="display: none;">
+        <div class="section-header">
+          <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary);">Depots Geofences</span>
+          <button type="button" id="modal-depot-create-btn" style="height: 24px; padding: 0 8px; font-size: 11px; background: var(--bg-card); border: 1px solid var(--border-color); color: white;">➕ Add</button>
+        </div>
+        <div id="custom-depot-list" class="custom-drag-list"></div>
+      </div>
+
+      <!-- Backup & Restore Controls -->
       <div class="backup-section">
         <button type="button" id="export-json-btn">📤 Export Backup</button>
         <button type="button" id="import-json-btn">📥 Replace JSON</button>
-        <button type="button" id="merge-json-btn" style="grid-column: span 2;">🔀 Merge JSON</button>
-        <button type="button" id="reset-defaults-btn" style="grid-column: span 2; color: #ef4444; border-color: rgba(239, 68, 68, 0.35);">🔄 Reset to Factory Defaults</button>
+        <button type="button" id="merge-json-btn">🔀 Merge JSON</button>
+        <button type="button" id="reset-defaults-btn">🔄 Reset to Factory Defaults</button>
+        <input type="file" id="hidden-file-picker" accept=".json" style="display: none;">
+        <input type="file" id="hidden-merge-picker" accept=".json" style="display: none;">
       </div>
-
-      <input type="file" id="hidden-file-picker" accept=".json" hidden />
-      <input type="file" id="hidden-merge-picker" accept=".json" hidden />
     </aside>
 
-    <!-- ========================================== -->
-    <!-- RIGHT EDITING FORM BODY                    -->
-    <!-- ========================================== -->
+    <!-- Right Column Form Editor -->
     <main class="dashboard-main">
-      <!-- Dynamic Insertion Form Panels -->
       <div id="form-scroll-container">
-        <!-- Live Categories Form Formats -->
-        <div id="modal-cat-editor-fields" style="display: none"></div>
-
-        <!-- Live Message Card Template Fields -->
-        <div id="modal-editor-fields" style="display: block"></div>
-
-        <!-- Live Locations Map Configurations -->
-        <div id="modal-loc-editor-fields" style="display: none"></div>
+        <div id="modal-cat-editor-fields" style="display: none;"></div>
+        <div id="modal-editor-fields" style="display: block;"></div>
+        <div id="modal-loc-editor-fields" style="display: none;"></div>
+        <div id="modal-depot-editor-fields" style="display: none;"></div>
       </div>
 
-      <!-- Global Layout Action Control Footer -->
       <footer class="settings-footer">
         <button type="button" id="modal-cancel-btn">Cancel</button>
         <button type="button" id="modal-save-btn">Save Changes</button>
@@ -92,8 +90,6 @@
     </main>
   </div>
 
-  <!-- Attach Extension Runtime Main Controller JavaScript -->
   <script type="module" src="settings.js"></script>
 </body>
-
 </html>
