@@ -49,17 +49,17 @@ body {
 }
 
 
-/* --- Fixed 2-Column Grid Layout Structure --- */
+/* --- Fixed 2-Column & 3-Column Grid Layout Structure --- */
 
-#msg-buttons,
-#geo-buttons {
+#msg-buttons {
     display: grid;
     grid-template-columns: repeat(2, 1fr) !important;
     gap: 8px;
     margin-bottom: 4px;
 }
 
-#geo-buttons {
+#geo-buttons,
+#depot-buttons {
     display: grid;
     grid-template-columns: repeat(3, 1fr) !important;
     gap: 6px;
