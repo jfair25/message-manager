@@ -44,74 +44,48 @@ export let locations = (() => {
 
 // Hardcoded Default Messages with Categorized Mappings 
 export const messages = [
-  { "label": "Ground Checks In Field", "className": "GroundField", "misc": "1", "geo_on": "0", "content": "🚨<b>CCOS Request</b>- Car#{car} headed to depot. Please keep an eye out. Review, action and resolve NRRs/Vehicle Needs. Do not relaunch vehicle without resolving NRRs/Vehicle Needs.", "hkMod": "", "hkKey": "", "category": "cat-gc" },
-  { "label": "Ground Checks In Depot", "className": "GroundDepot", "misc": "1", "geo_on": "0", "content": "🚨<b>CCOS Request</b>- Car#{car} review, action and resolve NRRs/Vehicle Needs. Do not relaunch vehicle without resolving NRRs/Vehicle Needs.", "hkMod": "none", "hkKey": "", "category": "cat-gc" },
-  { "label": "Route to Tech", "className": "Custom", "misc": "1", "geo_on": "1", "content": "{geo}🚨 Tech Requested Vehicle routed <br>Car#{car} <br>ETA - [#] miles - Notes", "category": "cat-gc", "hkMod": "none", "hkKey": "" },
-  { "label": "Unable to Route to Tech", "className": "RouteTech", "misc": "1", "geo_on": "0", "content": "🚨<b>CCOS Request</b>- The following vehicles car#{car} require Transport or Tow per tech request; please review and action as soon as possible (See in thread for more info):", "category": "cat-gc", "hkMod": "none", "hkKey": "" },
-  { "label": "Parked in Production", "className": "Parked", "misc": "3", "geo_on": "1", "content": "{geo}<b>Parked in Production</b>- car#{car}, {ldap}, {date}. Please reach out to driver to update mission.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
-  { "label": "Parked in Production Ping", "className": "ParkedPing", "misc": "0", "geo_on": "0", "content": "Hello, I'm [Your Name] from the Command Center got an alert for Parked in Production longer than 15 minutes. Reaching out to see if everything is okay.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
-  { "label": "Modem Down", "className": "Modem", "misc": "1", "geo_on": "1", "content": "{geo}<b>Modem_Down</b> for car#{car}. Please have fds perform a deep pc, once the vehicle returns to the depot. Vehicle appears to be in route to depot", "hkMod": "", "hkKey": "", "category": "cat-mc" },
-  { "label": "Very Long Break", "className": "LongBreak", "misc": "3", "geo_on": "1", "content": "{geo}<b>Very Long Break</b> car#{car}, {ldap}, {date}. Please reach out to driver to update mission.", "hkMod": "none", "hkKey": "" },
-  { "label": "Hand Placement", "className": "HandPlacement", "misc": "3", "geo_on": "1", "content": "{geo}<b>Hand Placement Violation</b>- car#{car}, {ldap}, {date}. Driver has been flagged for a TP Hand Placement Violation. Please review the following footage and follow up as necessary. \nDMM Link", "category": "cat-mc", "hkMod": "none", "hkKey": "" },
-  { "label": "Charge Too High", "className": "High", "misc": "2", "geo_on": "1", "content": "{geo}<b>Charge Too High</b> for car#{car}. Charge: {charge}%. Please unplug ASAP.", "hkMod": "none", "hkKey": "" },
-  { "label": "Charge Too Low", "className": "Low", "misc": "2", "geo_on": "1", "content": "{geo}🚨<b>Extremely Low Energy</b> for car#{car} 🚨{charge}%", "hkMod": "none", "hkKey": "" },
-  { "label": "Mobile Device Policy Violation", "className": "DeviceViolation", "misc": "3", "geo_on": "1", "content": "{geo}<b>Mobile Device Policy Violation</b>- car#{car}, {ldap}, {date}. Driver has been flagged for a TP Mobile Device Policy Violation. Please review the following footage and follow up as necessary.", "category": "cat-mc", "hkMod": "none", "hkKey": "" },
-  { "label": "Double ONR", "className": "ONR ONR", "misc": "0", "geo_on": "0", "content": "ONR ONR - Two IMPAIRED Alert Meter test scores within the last 60 minutes and should be removed from driving missions (Double ONR). Please ensure the driver waits 1 hour before retaking the Alert Meter test. They are not cleared to operate a vehicle (including any driving for FDS/SC) until they retake and get an OK or Guarded.", "hkMod": "", "hkKey": "", "category": "cat-onr" },
-  { "label": "Double ONR Driver Ping", "className": "Custom", "misc": "0", "geo_on": "0", "content": "Hi, you have received two impaired results for your Alert Meter. Please retake your Alert Meter 1 hr after your second impaired test.\n \nYou are not cleared to operate a vehicle (including any driving for FDS/SC) until you receive an OK or guarded result on your Alert Meter 1 hour after your last impaired score.", "category": "cat-onr", "hkMod": "none", "hkKey": "" },
-  { "label": "Still at Shift Start Location", "className": "ShiftStart", "misc": "3", "geo_on": "1", "content": "{geo}<b>Vehicle Still at Shift Start Location</b> for car#{car}, {ldap}, {date}. Can we please follow up with the driver at the moment they dont appear to be logging a mission.", "category": "cat-mc", "hkMod": "none", "hkKey": "" },
-  { "label": "Fatigue Removal", "className": "Fatigue", "misc": "3", "geo_on": "1", "content": "{geo}<b>Fatigue Removal Determined</b>- car#{car}, {ldap}, {date}. CAFE has recommended a Fatigue Removal is necessary. Please review the following footage and coordinate a rescue. <br>DMM Link", "category": "cat-mc", "hkMod": "none", "hkKey": "" },
-  { "label": "Single ONR", "className": "Custom", "misc": "0", "geo_on": "0", "content": "Single ONR. Please have EE retest ASAP.", "category": "cat-onr", "hkMod": "none", "hkKey": "" },
+  { "label": "Ground Checks In Field", "className": "GroundField", "misc": "1", "geo_on": "0", "depot_on": "0", "content": "🚨<b>CCOS Request</b>- Car#{car} headed to depot. Please keep an eye out. Review, action and resolve NRRs/Vehicle Needs. Do not relaunch vehicle without resolving NRRs/Vehicle Needs.", "hkMod": "", "hkKey": "", "category": "cat-gc" },
+  { "label": "Ground Checks In Depot", "className": "GroundDepot", "misc": "1", "geo_on": "0", "depot_on": "0", "content": "🚨<b>CCOS Request</b>- Car#{car} review, action and resolve NRRs/Vehicle Needs. Do not relaunch vehicle without resolving NRRs/Vehicle Needs.", "hkMod": "none", "hkKey": "", "category": "cat-gc" },
+  { "label": "Route to Tech", "className": "Custom", "misc": "1", "geo_on": "1", "depot_on": "0", "content": "{geo}🚨 Tech Requested Vehicle routed <br>Car#{car} <br>ETA - [#] miles - Notes", "category": "cat-gc", "hkMod": "none", "hkKey": "" },
+  { "label": "Unable to Route to Tech", "className": "RouteTech", "misc": "1", "geo_on": "0", "depot_on": "0", "content": "🚨<b>CCOS Request</b>- The following vehicles car#{car} require Transport or Tow per tech request; please review and action as soon as possible (See in thread for more info):", "category": "cat-gc", "hkMod": "none", "hkKey": "" },
+  { "label": "Parked in Production", "className": "Parked", "misc": "3", "geo_on": "1", "depot_on": "0", "content": "{geo}<b>Parked in Production</b>- car#{car}, {ldap}, {date}. Please reach out to driver to update mission.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
+  { "label": "Parked in Production Ping", "className": "ParkedPing", "misc": "0", "geo_on": "0", "depot_on": "0", "content": "Hello, I'm [Your Name] from the Command Center got an alert for Parked in Production longer than 15 minutes. Reaching out to see if everything is okay.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
+  { "label": "Modem Down", "className": "Modem", "misc": "1", "geo_on": "1", "depot_on": "0", "content": "{geo}<b>Modem_Down</b> for car#{car}. Please have fds perform a deep pc, once the vehicle returns to the depot. Vehicle appears to be in route to depot", "hkMod": "", "hkKey": "", "category": "cat-mc" },
+  { "label": "Very Long Break", "className": "LongBreak", "misc": "3", "geo_on": "1", "depot_on": "0", "content": "{geo}<b>Very Long Break</b> car#{car}, {ldap}, {date}. Please reach out to driver to update mission.", "hkMod": "none", "hkKey": "" },
+  { "label": "Hand Placement", "className": "HandPlacement", "misc": "3", "geo_on": "1", "depot_on": "0", "content": "{geo}<b>Hand Placement Violation</b>- car#{car}, {ldap}, {date}. Driver has been flagged for a TP Hand Placement Violation. Please review the following footage and follow up as necessary. \nDMM Link", "category": "cat-mc", "hkMod": "none", "hkKey": "" },
+  { "label": "Charge Too High", "className": "High", "misc": "2", "geo_on": "1", "depot_on": "0", "content": "{geo}<b>Charge Too High</b> for car#{car}. Charge: {charge}%. Please unplug ASAP.", "hkMod": "none", "hkKey": "" },
+  { "label": "Charge Too Low", "className": "Low", "misc": "2", "geo_on": "1", "depot_on": "0", "content": "{geo}🚨<b>Extremely Low Energy</b> for car#{car} 🚨{charge}%", "hkMod": "none", "hkKey": "" },
+  { "label": "Mobile Device Policy Violation", "className": "DeviceViolation", "misc": "3", "geo_on": "1", "depot_on": "0", "content": "{geo}<b>Mobile Device Policy Violation</b>- car#{car}, {ldap}, {date}. Driver has been flagged for a TP Mobile Device Policy Violation. Please review the following footage and follow up as necessary.", "category": "cat-mc", "hkMod": "none", "hkKey": "" },
+  { "label": "Double ONR", "className": "ONR ONR", "misc": "0", "geo_on": "0", "depot_on": "0", "content": "ONR ONR - Two IMPAIRED Alert Meter test scores within the last 60 minutes and should be removed from driving missions (Double ONR). Please ensure the driver waits 1 hour before retaking the Alert Meter test. They are not cleared to operate a vehicle (including any driving for FDS/SC) until they retake and get an OK or Guarded.", "hkMod": "", "hkKey": "", "category": "cat-onr" },
+  { "label": "Double ONR Driver Ping", "className": "Custom", "misc": "0", "geo_on": "0", "depot_on": "0", "content": "Hi, you have received two impaired results for your Alert Meter. Please retake your Alert Meter 1 hr after your second impaired test.\n \nYou are not cleared to operate a vehicle (including any driving for FDS/SC) until you receive an OK or guarded result on your Alert Meter 1 hour after your last impaired score.", "category": "cat-onr", "hkMod": "none", "hkKey": "" },
+  { "label": "Still at Shift Start Location", "className": "ShiftStart", "misc": "3", "geo_on": "1", "depot_on": "0", "content": "{geo}<b>Vehicle Still at Shift Start Location</b> for car#{car}, {ldap}, {date}. Can we please follow up with the driver at the moment they dont appear to be logging a mission.", "category": "cat-mc", "hkMod": "none", "hkKey": "" },
+  { "label": "Fatigue Removal", "className": "Fatigue", "misc": "3", "geo_on": "1", "depot_on": "0", "content": "{geo}<b>Fatigue Removal Determined</b>- car#{car}, {ldap}, {date}. CAFE has recommended a Fatigue Removal is necessary. Please review the following footage and coordinate a rescue. <br>DMM Link", "category": "cat-mc", "hkMod": "none", "hkKey": "" },
+  { "label": "Single ONR", "className": "Custom", "misc": "0", "geo_on": "0", "depot_on": "0", "content": "Single ONR. Please have EE retest ASAP.", "category": "cat-onr", "hkMod": "none", "hkKey": "" },
   { "label": "Single ONR Driver Ping", "className": "Custom", "misc": "0", "geo_on": "0", "content": "Hello. Please retake your Alert Meter ASAP.", "category": "cat-onr", "hkMod": "none", "hkKey": "" },
-  { "label": "Dual Driver Double ONR", "className": "Custom", "misc": "0", "geo_on": "0", "content": "ONR ONR - Two IMPAIRED Alert Meter test scores within the last 60 minutes and should be removed from driving missions (Double ONR). Please ensure the driver waits 15 minutes before retaking the Alert Meter test. They are not cleared to operate a vehicle (including any driving for FDS/SC) until they retake and get an OK or Guarded.", "category": "cat-onr", "hkMod": "none", "hkKey": "" },
-  { "label": "Dual Driver Double ONR Driver Ping", "className": "Custom", "misc": "0", "geo_on": "0", "content": "Hi, you have received two impaired results for your Alert Meter. Please retake your Alert Meter 15 min after your second impaired test.\n \nYou are not cleared to operate a vehicle (including any driving for FDS/SC) until you receive an OK or guarded result on your Alert Meter 15 minutes after your last impaired score.", "category": "cat-onr", "hkMod": "none", "hkKey": "" },
-  { "label": "Outside Normal Range", "className": "OutsideRange", "misc": "0", "geo_on": "1", "content": "{geo}<b>Outside Normal Range (ONR)</b>-", "hkMod": "", "hkKey": "", "category": "cat-onr" },
-  { "label": "Fatigue Break", "className": "FatigueBreak", "misc": "3", "geo_on": "1", "content": "{geo} Fatigue Break Determined - car#{car}, {ldap}, {date} CAFE has recommended a Fatigue Break is necessary. Please review the following footage and follow up as necessary. <br>DMM Link", "category": "cat-mc", "hkMod": "", "hkKey": "" },
-  { "label": "High PFS", "className": "PFS", "misc": "0", "geo_on": "1", "content": "{geo} High PFS-", "hkMod": "", "hkKey": "", "category": "cat-misc" },
-  { "label": "High PFS Ping", "className": "PFSPing", "misc": "0", "geo_on": "0", "content": "We received notification that you submitted a level [#] fatigue for your survey. How are you feeling? are you having fatigue issues? \n \nPlease take a 15 minute fatigue break. After your fatigue break resubmit another PFS through your Waymo Opps App and <b>let me know</b> what number you submitted. \n \nA response containing the number you resubmitted with is mandatory based on the Fatigue Policy", "hkMod": "", "hkKey": "", "category": "cat-misc" },
-  { "label": "Geo Blank", "className": "Geo", "misc": "0", "geo_on": "1", "content": "{geo}", "hkMod": "", "hkKey": "", "category": "cat-misc" },
-  { "label": "Very Long Break Ping", "className": "BreakPing", "misc": "0", "geo_on": "0", "content": "Hello, I'm [Your Name] from the Command Center. We received an alert that you have logged in Meal Break on your Ops App for over 70 minutes. Is everything okay?", "hkMod": "", "hkKey": "", "category": "cat-mc" },
-  { "label": "Still at Shift Start Location Ping", "className": "ShiftStartPing", "misc": "0", "geo_on": "0", "content": "Hello, I'm [Your Name] from the Command Center got an alert that your vehicle is still at your shift start location for 30 minutes. Reaching out to see if everything is okay.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
-  { "label": "Cleaning Pump Pressure", "className": "CleaningPump", "misc": "1", "geo_on": "1", "content": "{geo}<b>Cleaning Pump Pressure -</b> car#{car} has detected a cleaning pump pressure failure, which may be a leak in the cleaning system. Please action when it arrives at depot.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
-  { "label": "Window Heater Failure", "className": "WindowHeater", "misc": "1", "geo_on": "1", "content": "{geo}<b>Window Heater Failure -</b> car#{car} has detected a camera window heater failure, which may be due to a damaged or cracked camera window. Car has been routed to base for tech. Please action when it arrives at depot.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
-  { "label": "Ybr Fouling Validation", "className": "YbrFouling", "misc": "1", "geo_on": "1", "content": "{geo}<b>YBR Fouling Validation -</b> car#{car} has been routed to base for a sensor protector inspection. Please action when it arrives at depot.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
-  { "label": "Ybr Grime Buildup", "className": "YbrGrime", "misc": "1", "geo_on": "1", "content": "{geo}<b>YBR Grime Buildup -</b> car#{car} Ybr has been fouled and needs a Sensor Cleaning. Please action when it arrives at depot.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
-    { "label": "Ybr Laser Safety Interlock", "className": "YbrLaserInterlock", "misc": "1", "geo_on": "1", "content": "{geo}YBR Laser Safety Interlock car#{car} has a YBr laser safety interlock fall back please pull bfl and upload as HP.", "hkMod": "", "hkKey": "", "category": "cat-mc" }
+  { "label": "Dual Driver Double ONR", "className": "Custom", "misc": "0", "geo_on": "0", "depot_on": "0", "content": "ONR ONR - Two IMPAIRED Alert Meter test scores within the last 60 minutes and should be removed from driving missions (Double ONR). Please ensure the driver waits 15 minutes before retaking the Alert Meter test. They are not cleared to operate a vehicle (including any driving for FDS/SC) until they retake and get an OK or Guarded.", "category": "cat-onr", "hkMod": "none", "hkKey": "" },
+  { "label": "Dual Driver Double ONR Driver Ping", "className": "Custom", "misc": "0", "geo_on": "0", "depot_on": "0", "content": "Hi, you have received two impaired results for your Alert Meter. Please retake your Alert Meter 15 min after your second impaired test.\n \nYou are not cleared to operate a vehicle (including any driving for FDS/SC) until you receive an OK or guarded result on your Alert Meter 15 minutes after your last impaired score.", "category": "cat-onr", "hkMod": "none", "hkKey": "" },
+  { "label": "Outside Normal Range", "className": "OutsideRange", "misc": "0", "geo_on": "1", "depot_on": "0", "content": "{geo}<b>Outside Normal Range (ONR)</b>-", "hkMod": "", "hkKey": "", "category": "cat-onr" },
+  { "label": "Fatigue Break", "className": "FatigueBreak", "misc": "3", "geo_on": "1", "depot_on": "0", "content": "{geo} Fatigue Break Determined - car#{car}, {ldap}, {date} CAFE has recommended a Fatigue Break is necessary. Please review the following footage and follow up as necessary. <br>DMM Link", "category": "cat-mc", "hkMod": "", "hkKey": "" },
+  { "label": "High PFS", "className": "PFS", "misc": "0", "geo_on": "1", "depot_on": "0", "content": "{geo} High PFS-", "hkMod": "", "hkKey": "", "category": "cat-misc" },
+  { "label": "High PFS Ping", "className": "PFSPing", "misc": "0", "geo_on": "0", "depot_on": "0", "content": "We received notification that you submitted a level [#] fatigue for your survey. How are you feeling? are you having fatigue issues? \n \nPlease take a 15 minute fatigue break. After your fatigue break resubmit another PFS through your Waymo Opps App and <b>let me know</b> what number you submitted. \n \nA response containing the number you resubmitted with is mandatory based on the Fatigue Policy", "hkMod": "", "hkKey": "", "category": "cat-misc" },
+  { "label": "Geo Blank", "className": "Geo", "misc": "0", "geo_on": "1", "depot_on": "0", "content": "{geo}", "hkMod": "", "hkKey": "", "category": "cat-misc" },
+  { "label": "Very Long Break Ping", "className": "BreakPing", "misc": "0", "geo_on": "0", "depot_on": "0", "content": "Hello, I'm [Your Name] from the Command Center. We received an alert that you have logged in Meal Break on your Ops App for over 70 minutes. Is everything okay?", "hkMod": "", "hkKey": "", "category": "cat-mc" },
+  { "label": "Still at Shift Start Location Ping", "className": "ShiftStartPing", "misc": "0", "geo_on": "0", "depot_on": "0", "content": "Hello, I'm [Your Name] from the Command Center got an alert that your vehicle is still at your shift start location for 30 minutes. Reaching out to see if everything is okay.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
+  { "label": "Cleaning Pump Pressure", "className": "CleaningPump", "misc": "1", "geo_on": "1", "depot_on": "0", "content": "{geo}<b>Cleaning Pump Pressure -</b> car#{car} has detected a cleaning pump pressure failure, which may be a leak in the cleaning system. Please action when it arrives at depot.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
+  { "label": "Window Heater Failure", "className": "WindowHeater", "misc": "1", "geo_on": "1", "depot_on": "0", "content": "{geo}<b>Window Heater Failure -</b> car#{car} has detected a camera window heater failure, which may be due to a damaged or cracked camera window. Car has been routed to base for tech. Please action when it arrives at depot.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
+  { "label": "Ybr Fouling Validation", "className": "YbrFouling", "misc": "1", "geo_on": "1", "depot_on": "0", "content": "{geo}<b>YBR Fouling Validation -</b> car#{car} has been routed to base for a sensor protector inspection. Please action when it arrives at depot.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
+  { "label": "Ybr Grime Buildup", "className": "YbrGrime", "misc": "1", "geo_on": "1", "depot_on": "0", "content": "{geo}<b>YBR Grime Buildup -</b> car#{car} Ybr has been fouled and needs a Sensor Cleaning. Please action when it arrives at depot.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
+  { "label": "Ybr Laser Safety Interlock", "className": "YbrLaserInterlock", "misc": "1", "geo_on": "1", "depot_on": "0", "content": "{geo}YBR Laser Safety Interlock car#{car} has a YBr laser safety interlock fall back please pull bfl and upload as HP.", "hkMod": "", "hkKey": "", "category": "cat-mc" }
 ];
-
-export function retreiveGlobalMsg() {
-  const date = new Date().toLocaleDateString();
-  const misc = localStorage.getItem("globalMisc") || "0";
-  const usesLdap = misc === "3" || misc === "4";
-  const ldap = (usesLdap && localStorage.getItem("globalLdap")) ? localStorage.getItem("globalLdap") : "no driver";
-  const car = localStorage.getItem("globalCar") || "N/A";
-  const charge = localStorage.getItem("globalCharge") || "0";
-  const label = localStorage.getItem("globalLabel");
-  const geo = localStorage.getItem("globalGeo") || "";
-
-  const savedData = localStorage.getItem('customMessages');
-  const activeMessages = savedData ? JSON.parse(savedData) : messages;
-  const matchedMessage = activeMessages.find(m => m.label === label);
-
-  let isolatedMsg = "";
-  if (matchedMessage && matchedMessage.content) {
-    isolatedMsg = matchedMessage.content
-      .replace(/{geo}/g, geo)
-      .replace(/{car}/g, car)
-      .replace(/{ldap}/g, ldap)
-      .replace(/{charge}/g, charge)
-      .replace(/{date}/g, date);
-  }
-  localStorage.setItem("globalMsg", `${isolatedMsg}`);
-}
 
 export const depots = [
   {
     name: "Toland Depot",
     coords: [
-      "37.745067, -122.395189",
-      "37.746008, -122.396938",
-      "37.745228, -122.397589",
-      "37.744293, -122.395919"
+      "37.745980, -122.397080",
+      "37.744971, -122.395159",
+      "37.743698, -122.396447",
+      "37.744623, -122.398281"
     ]
   },
   {
@@ -144,10 +118,10 @@ export const depots = [
   {
     name: "Granville Depot",
     coords: [
-      "34.035897, -118.452143",
-      "34.034503, -118.451011",
-      "34.033969, -118.451914",
-      "34.035338, -118.453098"
+      "34.035898, -118.452184",
+      "34.034515, -118.450977",
+      "34.033382, -118.452881",
+      "34.034788, -118.454069"
     ]
   },
   {
@@ -306,19 +280,19 @@ export const depots = [
   {
     name: "Main st. Depot",
     coords: [
-      "34.039156, -118.258913",
-      "34.038613, -118.257754",
-      "34.038035, -118.258215",
-      "34.038569, -118.259299"
+      "34.039590, -118.259041",
+      "34.038425, -118.257088",
+      "34.036931, -118.258333",
+      "34.038167, -118.260296"
     ]
   },
   {
     name: "7th st. Depot",
     coords: [
-      "34.051639, -118.266316",
-      "34.051109, -118.265029",
-      "34.050565, -118.265429",
-      "34.051043, -118.266698"
+      "34.051605, -118.266379",
+      "34.050850, -118.264394",
+      "34.049615, -118.265074",
+      "34.049635, -118.267642"
     ]
   },
   {
@@ -329,28 +303,36 @@ export const depots = [
       "34.028105, -118.390867",
       "34.026650, -118.393374"
     ]
+  },
+  {
+    name: "Ocean Park",
+    coords: [
+      "34.018828, -118.455830",
+      "34.020820, -118.452375",
+      "34.018401, -118.450852",
+      "34.016711, -118.453792"
+    ]
   }
-];
-
-
- know</b> what number you submitted. \n \nA response containing the number you resubmitted with is mandatory based on the Fatigue Policy", "hkMod": "", "hkKey": "", "category": "cat-misc" },
-  { "label": "Geo Blank", "className": "Geo", "misc": "0", "geo_on": "1", "content": "{geo}", "hkMod": "", "hkKey": "", "category": "cat-misc" },
-  { "label": "Very Long Break Ping", "className": "BreakPing", "misc": "0", "geo_on": "0", "content": "Hello, I'm [Your Name] from the Command Center. We received an alert that you have logged in Meal Break on your Ops App for over 70 minutes. Is everything okay?", "hkMod": "", "hkKey": "", "category": "cat-mc" },
-  { "label": "Still at Shift Start Location Ping", "className": "ShiftStartPing", "misc": "0", "geo_on": "0", "content": "Hello, I'm [Your Name] from the Command Center got an alert that your vehicle is still at your shift start location for 30 minutes. Reaching out to see if everything is okay.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
-  { "label": "Cleaning Pump Pressure", "className": "CleaningPump", "misc": "1", "geo_on": "1", "content": "{geo}<b>Cleaning Pump Pressure -</b> car#{car} has detected a cleaning pump pressure failure, which may be a leak in the cleaning system. Please action when it arrives at depot.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
-  { "label": "Window Heater Failure", "className": "WindowHeater", "misc": "1", "geo_on": "1", "content": "{geo}<b>Window Heater Failure -</b> car#{car} has detected a camera window heater failure, which may be due to a damaged or cracked camera window. Car has been routed to base for tech. Please action when it arrives at depot.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
-  { "label": "Ybr Fouling Validation", "className": "YbrFouling", "misc": "1", "geo_on": "1", "content": "{geo}<b>YBR Fouling Validation -</b> car#{car} has been routed to base for a sensor protector inspection. Please action when it arrives at depot.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
-  { "label": "Ybr Grime Buildup", "className": "YbrGrime", "misc": "1", "geo_on": "1", "content": "{geo}<b>YBR Grime Buildup -</b> car#{car} Ybr has been fouled and needs a Sensor Cleaning. Please action when it arrives at depot.", "hkMod": "", "hkKey": "", "category": "cat-mc" },
-  { "label": "Ybr Laser Safety Interlock", "className": "YbrLaserInterlock", "misc": "1", "geo_on": "1", "content": "{geo}<b>YBR Laser Safety Interlock</b> car#{car} has a YBr laser safety interlock fall back please pull bfl and upload as HP.", "hkMod": "", "hkKey": "", "category": "cat-mc" }
 ];
 
 export function retreiveGlobalMsg() {
   const date = new Date().toLocaleDateString();
-  const ldap = localStorage.getItem("globalLdap") || "no driver";
+  const misc = localStorage.getItem("globalMisc") || "0";
+  const usesLdap = misc === "3" || misc === "4";
+  const ldap = (usesLdap && localStorage.getItem("globalLdap")) ? localStorage.getItem("globalLdap") : "no driver";
   const car = localStorage.getItem("globalCar") || "N/A";
   const charge = localStorage.getItem("globalCharge") || "0";
   const label = localStorage.getItem("globalLabel");
   const geo = localStorage.getItem("globalGeo") || "";
+
+  // Only allow specific saved depots (e.g. "Toland Depot") to replace {depot}, never a geo/city fallback
+  const savedDepots = localStorage.getItem("customDepots");
+  const activeDepots = savedDepots ? JSON.parse(savedDepots) : depots;
+  const rawDepot = (localStorage.getItem("globalDepot") || "").trim();
+  const matchedDepot = activeDepots.find(
+    d => d.name && d.name.trim().toLowerCase() === rawDepot.toLowerCase()
+  );
+  const depot = matchedDepot ? matchedDepot.name : "";
 
   const savedData = localStorage.getItem('customMessages');
   const activeMessages = savedData ? JSON.parse(savedData) : messages;
@@ -360,6 +342,7 @@ export function retreiveGlobalMsg() {
   if (matchedMessage && matchedMessage.content) {
     isolatedMsg = matchedMessage.content
       .replace(/{geo}/g, geo)
+      .replace(/{depot}/g, depot)
       .replace(/{car}/g, car)
       .replace(/{ldap}/g, ldap)
       .replace(/{charge}/g, charge)
