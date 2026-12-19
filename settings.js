@@ -244,6 +244,13 @@ function refreshMsgForm() {
         <button type="button" class="toggle-switch-btn" id="m-toggle-geo" data-state="${item.geo_on == '1' ? '1' : '0'}"></button>
       </div>
     </div>
+    <div style="margin-bottom: 12px;">
+      <label>Depot Panel Step</label>
+      <div class="switch-wrapper">
+        <span class="switch-label-text" id="depot-switch-status-text">Skipped</span>
+        <button type="button" class="toggle-switch-btn" id="m-toggle-depot" data-state="${item.depot_on == '1' ? '1' : '0'}"></button>
+      </div>
+    </div>
     <div style="margin-bottom: 14px;">
       <label>Conditional Input Fields</label>
       <select id="m-field-misc">
@@ -256,7 +263,7 @@ function refreshMsgForm() {
     </div>
     <div style="margin-bottom: 14px;">
       <label>Template Content Text (Highlight & press Ctrl + B to bold)</label>
-      <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px;">{geo} for Location, {car} for Car #, {ldap} for LDAP, {charge} for Charge %, {date} for Today's Date, {name} for Your Name</div>
+      <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px;">{geo} for Location, {depot} for Depot, {car} for Car #, {ldap} for LDAP, {charge} for Charge %, {date} for Today's Date</div>
       <div id="m-field-cnt" class="rich-editor rich-editor-area" contenteditable="true" data-placeholder="Enter message template..."></div>
     </div>
     <div style="display: flex; gap: 10px; margin-top: 8px;">
@@ -376,6 +383,25 @@ function refreshMsgForm() {
       const newState = geoToggleBtn.dataset.state === "1" ? "0" : "1";
       updateToggleUI(newState);
       runtimeCollection[activeMsgIndex].geo_on = newState;
+    });
+  }
+
+  const depotToggleBtn = document.getElementById('m-toggle-depot');
+  const depotStatusText = document.getElementById('depot-switch-status-text');
+
+  const updateDepotToggleUI = (state) => {
+    const isEnabled = state === "1";
+    depotToggleBtn.dataset.state = isEnabled ? "1" : "0";
+    depotStatusText.textContent = isEnabled ? "Enabled" : "Skipped";
+    depotStatusText.style.color = isEnabled ? "#10b981" : "#9ca3af";
+  };
+
+  if (depotToggleBtn) {
+    updateDepotToggleUI(item.depot_on);
+    depotToggleBtn.addEventListener('click', () => {
+      const newState = depotToggleBtn.dataset.state === "1" ? "0" : "1";
+      updateDepotToggleUI(newState);
+      runtimeCollection[activeMsgIndex].depot_on = newState;
     });
   }
 
@@ -783,111 +809,128 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const tabs = {
     cats: { btn: document.getElementById('tab-btn-cats'), panel: document.getElementById('settings-panel-cats'), form: 'modal-cat-editor-fields', init: () => { populateCatList(); refreshCatForm(); } },
+    msgs: { btn: document.getElementById('tab-btn-msgs'), panel: document.getElementById('settings-panel-msgs'), form: 'modal-editor-fields', init: () => { populateMsgList(); refreshMsgForm(); } },
+    locs: { btn: document.getElementById('tab-btn-locs'), panel: document.getElementById('settings-panel-locs'), form: 'modal-loc-editor-fields', init: () => { populateLocList(); refreshLocForm(); } },
+    depots: { btn: document.getElementById('tab-btn-depots'), panel: document.getElementById('settings-panel-depots'), form: 'modal-depot-editor-fields', init: () => { populateDepotList(); refreshDepotForm(); } }
+  };
 
-      msgs: { btn: document.getElementById('tab-btn-msgs'), panel: document.getElementById('settings-panel-msgs'), form: 'modal-editor-fields', init: () => { populateMsgList(); refreshMsgForm(); } },
-locs: { btn: document.getElementById('tab-btn-locs'), panel: document.getElementById('settings-panel-locs'), form: 'modal-loc-editor-fields', init: () => { populateLocList(); refreshLocForm(); } },
-depots: { btn: document.getElementById('tab-btn-depots'), panel: document.getElementById('settings-panel-depots'), form: 'modal-depot-editor-fields', init: () => { populateDepotList(); refreshDepotForm(); } }
-};
-Object.keys(tabs).forEach(key => {
-const current = tabs[key];
-if (!current.btn) return;
-current.btn.addEventListener('click', () => {
-Object.keys(tabs).forEach(k => {
-tabs[k].btn.style.background = 'transparent'; tabs[k].btn.style.color = '#9ca3af';
-tabs[k].panel.style.display = 'none';
-const form = document.getElementById(tabs[k].form);
-if (form) form.style.display = 'none';
-});
-current.btn.style.background = '#4f46e5'; current.btn.style.color = 'white';
-current.panel.style.display = 'flex';
-const formActive = document.getElementById(current.form);
-if (formActive) formActive.style.display = 'block';
-current.init();
-});
-});
-const picker = document.getElementById('hidden-file-picker');
-const mergePicker = document.getElementById('hidden-merge-picker');
-const exportBtn = document.getElementById('export-json-btn');
-const importBtn = document.getElementById('import-json-btn');
-const mergeBtn = document.getElementById('merge-json-btn');
-if (exportBtn) exportBtn.addEventListener('click', triggerJSONDataExport);
-if (importBtn && picker) {
-importBtn.addEventListener('click', () => picker.click());
-picker.addEventListener('change', processJSONDataUpload);
-}
-if (mergeBtn && mergePicker) {
-mergeBtn.addEventListener('click', () => mergePicker.click());
-mergePicker.addEventListener('change', processJSONDataMerge);
-}
-document.getElementById('modal-cat-create-btn').addEventListener('click', () => {
-runtimeCategories.push({ id: 'cat-' + Date.now(), label: 'New Category' });
-activeCatIndex = runtimeCategories.length - 1;
-populateCatList(); refreshCatForm();
-});
-document.getElementById('modal-create-btn').addEventListener('click', () => {
-runtimeCollection.push({
-label: 'New Template',
-category: 'cat-mc',
-misc: '0',
-geo_on: '0',
-content: '',
-hkMod: 'none',
-hkKey: ''
-});
-activeMsgIndex = runtimeCollection.length - 1;
-populateMsgList(); refreshMsgForm();
-});
-document.getElementById('modal-loc-create-btn').addEventListener('click', () => {
-runtimeLocations.push({ label: 'New Location', content: '' });
-activeLocIndex = runtimeLocations.length - 1;
-populateLocList(); refreshLocForm();
-});
-const addDepotBtn = document.getElementById('modal-depot-create-btn');
-if (addDepotBtn) {
-addDepotBtn.addEventListener('click', () => {
-runtimeDepots.push({ name: 'New Depot', coords: ['', '', '', ''] });
-activeDepotIndex = runtimeDepots.length - 1;
-populateDepotList(); refreshDepotForm();
-});
-}
-document.getElementById('modal-save-btn').addEventListener('click', () => {
-localStorage.setItem('customCategories', JSON.stringify(runtimeCategories));
-localStorage.setItem('customMessages', JSON.stringify(runtimeCollection));
-localStorage.setItem('customLocations', JSON.stringify(runtimeLocations));
-localStorage.setItem('customDepots', JSON.stringify(runtimeDepots));
-window.close();
-});
-const resetDefaultsBtn = document.getElementById('reset-defaults-btn');
-if (resetDefaultsBtn) {
-resetDefaultsBtn.addEventListener('click', () => {
-const confirmed = confirm(
-'Reset all categories, messages, locations, and depots back to the built-in defaults?\n\n' +
-'Any custom templates or edits that have not been exported will be lost.'
-);
-if (!confirmed) return;
-localStorage.removeItem('customCategories');
-localStorage.removeItem('customMessages');
-localStorage.removeItem('customLocations');
-localStorage.removeItem('customDepots');
-runtimeCategories = [...hardcodedDefaults];
-runtimeCollection = JSON.parse(JSON.stringify(messages));
-runtimeLocations = JSON.parse(JSON.stringify(locations));
-runtimeDepots = JSON.parse(JSON.stringify(depots));
-activeCatIndex = 0;
-activeMsgIndex = 0;
-activeLocIndex = 0;
-activeDepotIndex = 0;
-populateCatList();
-populateMsgList();
-populateLocList();
-populateDepotList();
-refreshCatForm();
-refreshMsgForm();
-refreshLocForm();
-refreshDepotForm();
-alert('✅ Restored to factory defaults!');
-});
-}
-document.getElementById('modal-cancel-btn').addEventListener('click', () => window.close());
-populateMsgList(); refreshMsgForm();
+  Object.keys(tabs).forEach(key => {
+    const current = tabs[key];
+    if (!current.btn) return;
+    current.btn.addEventListener('click', () => {
+      Object.keys(tabs).forEach(k => {
+        tabs[k].btn.style.background = 'transparent';
+        tabs[k].btn.style.color = '#9ca3af';
+        tabs[k].panel.style.display = 'none';
+        const form = document.getElementById(tabs[k].form);
+        if (form) form.style.display = 'none';
+      });
+      current.btn.style.background = '#4f46e5';
+      current.btn.style.color = 'white';
+      current.panel.style.display = 'flex';
+      const formActive = document.getElementById(current.form);
+      if (formActive) formActive.style.display = 'block';
+      current.init();
+    });
+  });
+
+  const picker = document.getElementById('hidden-file-picker');
+  const mergePicker = document.getElementById('hidden-merge-picker');
+  const exportBtn = document.getElementById('export-json-btn');
+  const importBtn = document.getElementById('import-json-btn');
+  const mergeBtn = document.getElementById('merge-json-btn');
+
+  if (exportBtn) exportBtn.addEventListener('click', triggerJSONDataExport);
+  if (importBtn && picker) {
+    importBtn.addEventListener('click', () => picker.click());
+    picker.addEventListener('change', processJSONDataUpload);
+  }
+  if (mergeBtn && mergePicker) {
+    mergeBtn.addEventListener('click', () => mergePicker.click());
+    mergePicker.addEventListener('change', processJSONDataMerge);
+  }
+
+  document.getElementById('modal-cat-create-btn').addEventListener('click', () => {
+    runtimeCategories.push({ id: 'cat-' + Date.now(), label: 'New Category' });
+    activeCatIndex = runtimeCategories.length - 1;
+    populateCatList();
+    refreshCatForm();
+  });
+
+  document.getElementById('modal-create-btn').addEventListener('click', () => {
+    runtimeCollection.push({
+      label: 'New Template',
+      category: 'cat-mc',
+      misc: '0',
+      geo_on: '0',
+      depot_on: '0',
+      content: '',
+      hkMod: 'none',
+      hkKey: ''
+    });
+    activeMsgIndex = runtimeCollection.length - 1;
+    populateMsgList();
+    refreshMsgForm();
+  });
+
+  document.getElementById('modal-loc-create-btn').addEventListener('click', () => {
+    runtimeLocations.push({ label: 'New Location', content: '' });
+    activeLocIndex = runtimeLocations.length - 1;
+    populateLocList();
+    refreshLocForm();
+  });
+
+  const addDepotBtn = document.getElementById('modal-depot-create-btn');
+  if (addDepotBtn) {
+    addDepotBtn.addEventListener('click', () => {
+      runtimeDepots.push({ name: 'New Depot', coords: ['', '', '', ''] });
+      activeDepotIndex = runtimeDepots.length - 1;
+      populateDepotList();
+      refreshDepotForm();
+    });
+  }
+
+  document.getElementById('modal-save-btn').addEventListener('click', () => {
+    localStorage.setItem('customCategories', JSON.stringify(runtimeCategories));
+    localStorage.setItem('customMessages', JSON.stringify(runtimeCollection));
+    localStorage.setItem('customLocations', JSON.stringify(runtimeLocations));
+    localStorage.setItem('customDepots', JSON.stringify(runtimeDepots));
+    window.close();
+  });
+
+  const resetDefaultsBtn = document.getElementById('reset-defaults-btn');
+  if (resetDefaultsBtn) {
+    resetDefaultsBtn.addEventListener('click', () => {
+      const confirmed = confirm(
+        'Reset all categories, messages, locations, and depots back to the built-in defaults?\n\n' +
+        'Any custom templates or edits that have not been exported will be lost.'
+      );
+      if (!confirmed) return;
+      localStorage.removeItem('customCategories');
+      localStorage.removeItem('customMessages');
+      localStorage.removeItem('customLocations');
+      localStorage.removeItem('customDepots');
+      runtimeCategories = [...hardcodedDefaults];
+      runtimeCollection = JSON.parse(JSON.stringify(messages));
+      runtimeLocations = JSON.parse(JSON.stringify(locations));
+      runtimeDepots = JSON.parse(JSON.stringify(depots));
+      activeCatIndex = 0;
+      activeMsgIndex = 0;
+      activeLocIndex = 0;
+      activeDepotIndex = 0;
+      populateCatList();
+      populateMsgList();
+      populateLocList();
+      populateDepotList();
+      refreshCatForm();
+      refreshMsgForm();
+      refreshLocForm();
+      refreshDepotForm();
+      alert('✅ Restored to factory defaults!');
+    });
+  }
+
+  document.getElementById('modal-cancel-btn').addEventListener('click', () => window.close());
+  populateMsgList();
+  refreshMsgForm();
 });
