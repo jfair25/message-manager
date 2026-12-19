@@ -1,64 +1,80 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <link rel="stylesheet" href="popup.css" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Message Manager</title>
+  <link rel="stylesheet" href="popup.css" />
 </head>
-
 <body>
-    <div id="top-nav-header">
-        <div id="back" hidden>
-            <button type="button" class="backBtn">
-                <svg viewBox="0 0 24 24">
-                    <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
-                </svg>
-                Back
-            </button>
-        </div>
-        <div style="flex: 1;"></div>
-        <button type="button" id="menu-dots-btn" title="Settings">⚙️</button>
+  <div id="top-nav-header">
+    <div id="back" hidden>
+      <button type="button" class="backBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
+        </svg>
+        Back
+      </button>
+    </div>
+    <div id="depot-location" hidden></div>
+    <button type="button" id="menu-dots-btn" title="Open Settings" aria-label="Open Settings">
+      &#8942;
+    </button>
+  </div>
 
+  <div id="search-container">
+    <input
+      type="text"
+      id="template-search"
+      placeholder="Search templates..."
+      autocomplete="off"
+    />
+  </div>
+
+  <div id="search-results" hidden></div>
+
+  <div id="pinned-container" hidden>
+    <div class="section-mini-label">Pinned Favorites</div>
+    <div id="pinned-buttons"></div>
+  </div>
+
+  <div id="category-container">
+    <div id="category-buttons"></div>
+  </div>
+
+  <div id="msg-buttons" hidden></div>
+
+  <div id="geo-buttons" hidden></div>
+
+  <div id="depot-buttons" hidden></div>
+
+  <div id="misc-fields" hidden>
+    <div id="ldap" class="input-wrapper" hidden>
+      <label for="ldap-input">Driver LDAP</label>
+      <input type="text" id="ldap-input" placeholder="Enter Driver LDAP" />
     </div>
 
-    <!-- Categories Grid (Must have both IDs below!) -->
-    <div id="category-container">
-        <div id="category-buttons"></div>
+    <div id="car" class="input-wrapper" hidden>
+      <label for="car-input">Car Number</label>
+      <input type="text" id="car-input" placeholder="Enter Car #" />
     </div>
 
-    <!-- Pinned Favorites Bar -->
-    <div id="pinned-container" hidden>
-        <div class="section-mini-label">⭐ Pinned Favorites</div>
-        <div id="pinned-buttons"></div>
+    <div id="charge" class="input-wrapper" hidden>
+      <label for="charge-input">Charge %</label>
+      <input type="text" id="charge-input" placeholder="Enter Charge %" />
     </div>
 
+    <button type="button" id="copyBtn">Copy Message</button>
+  </div>
 
-    <!-- Messages Grid -->
-    <div id="msg-buttons" hidden></div>
+  <div
+    id="message"
+    hidden
+    style="text-align: center; color: #10b981; font-size: 12px; font-weight: 600; margin-top: 8px;"
+  >
+    Copied!
+  </div>
 
-    <!-- Locations Grid -->
-    <div id="geo-buttons" hidden></div>
-
-    <!-- Conditional Inputs & Copy Button -->
-    <div id="misc-fields" hidden>
-        <div id="ldap" class="input-wrapper" hidden>
-            <label>Driver LDAP</label>
-            <input type="text" placeholder="Enter LDAP">
-        </div>
-        <div id="car" class="input-wrapper" hidden>
-            <label>Car Number</label>
-            <input type="text" placeholder="Enter Car #">
-        </div>
-        <div id="charge" class="input-wrapper" hidden>
-            <label>Charge %</label>
-            <input type="text" placeholder="Enter Charge %">
-        </div>
-        <button type="button" id="copyBtn">Copy Message</button>
-        <div id="message" hidden style="text-align:center; color:#10b981; font-size:12px; margin-top:8px;"></div>
-    </div>
-
-    <script type="module" src="popup.js"></script>
+  <script type="module" src="popup.js"></script>
 </body>
-
-
 </html>
